@@ -117,7 +117,7 @@ Brave sur iPhone n'accepte pas les extensions : Verdict est pour l'ordinateur se
 | 0.3 | Mode pastille, permissions par site, Shadow DOM, chargement au défilement |
 | 0.4 | Adaptateurs dédiés (§ 3), reconnaissance des domaines changeants |
 | 0.5 | Séries (spec 005) |
-| 1.0 | Page d'installation, Release automatique, anglais, icônes, captures |
+| 1.0 | Page d'installation, Release automatique, avis de nouvelle version, anglais, icônes, captures (spec 006, livrée le 3 décembre 2026) |
 
 ## 9. Décisions et question ouverte
 

@@ -1,6 +1,8 @@
 # Verdict
 
-Extension pour Brave (et tout navigateur Chromium, sur ordinateur) qui affiche la note IMDb des films présents sur la page : dans une liste du popup, ou en pastille colorée à côté de chaque titre.
+Extension pour Brave (et tout navigateur Chromium, sur ordinateur) qui affiche la note IMDb des films et des séries présents sur la page : dans une liste du popup, ou en pastille colorée à côté de chaque titre.
+
+![Pastilles colorées sous les titres d’une grille d’affiches](site/captures/pastilles.png)
 
 | Note | Couleur |
 | --- | --- |
@@ -8,21 +10,31 @@ Extension pour Brave (et tout navigateur Chromium, sur ordinateur) qui affiche l
 | 5 à 6,9 | orange |
 | 7 à 7,9 | jaune |
 | 8 et plus | vert |
+| à confirmer, sans note | gris |
 
-**État** : version 0.5 : films et séries (note globale et par saison), mode liste, pastilles sur les sites choisis, adaptateurs dédiés (Allociné, Netflix, Prime Video, Disney+, Canal+, SensCritique, Letterboxd, Flemmix, Wiflix). Plan dans [`docs/PLAN.md`](docs/PLAN.md), maquette sur https://gharel.github.io/verdict/maquette/.
+## Installer
 
-## Essayer la 0.5
+Page d’installation : **https://gharel.github.io/verdict/**
 
-1. Télécharger le dépôt (bouton « Code », « Download ZIP ») et le dézipper.
-2. Ouvrir `brave://extensions`, activer le **mode développeur**, cliquer sur **Charger l'extension non empaquetée** et choisir le dossier.
-3. Dans les options de Verdict, coller une clé [OMDb](https://www.omdbapi.com/apikey.aspx) ou [TMDB](https://www.themoviedb.org/settings/api) (gratuites ; les deux pour les titres français et la note IMDb).
-4. Sur une fiche de film (Allociné, IMDb, Letterboxd…), cliquer sur l'icône de Verdict ou `Alt+Maj+V`. Ailleurs : sélectionner un titre, clic droit, « Chercher la note ».
-5. Pour voir les notes directement sur un site : dans le popup, onglet **Pastilles sur la page**, puis accepter l'autorisation pour ce site. Les sites choisis se gèrent dans les options.
+1. Télécharger [`verdict.zip`](https://github.com/gharel/verdict/releases/latest/download/verdict.zip) et le dézipper : on obtient un dossier `verdict`.
+2. Ouvrir `brave://extensions` et activer le **mode développeur**.
+3. **Charger l’extension non empaquetée** et choisir le dossier `verdict`.
+4. Dans les options, coller une clé gratuite [OMDb](https://www.omdbapi.com/apikey.aspx) ou [TMDB](https://www.themoviedb.org/settings/api) (une seule suffit ; les deux pour les titres traduits et la note IMDb).
+
+Mise à jour : Verdict signale une nouvelle version dans ses options ; remplacer le contenu du dossier par le nouveau zip, puis ⟳ dans `brave://extensions`.
+
+## Utiliser
+
+- **Liste** : icône de Verdict ou `Alt+Maj+V`, sur n’importe quelle page. Filtres par note et par type (films, séries), notes par saison pour les séries.
+- **Pastilles** : onglet « Pastilles sur la page » du popup, puis accepter l’accès au site ; les sites autorisés se gèrent dans les options.
+- **Un titre manque** : le sélectionner, clic droit, « Chercher la note ».
+
+Interface en français, ou en anglais si le navigateur est en anglais.
 
 ## Développement
 
-`npm ci`, puis `npm test`, `npm run lint`, `npm run zip`. Règles dans [`AGENTS.md`](AGENTS.md).
+`npm ci`, puis `npm test`, `npm run lint`, `npm run zip`. Captures : `npm run captures` ; icônes : `npm run icones` (Playwright requis). Une Release est publiée par GitHub Actions à chaque tag `v*` égal à la version du manifeste. Règles dans [`AGENTS.md`](AGENTS.md), plan dans [`docs/PLAN.md`](docs/PLAN.md), specs dans [`docs/specs/`](docs/specs/).
 
-Les notes viennent de [OMDb](https://www.omdbapi.com) et de [TMDB](https://www.themoviedb.org), avec vos propres clés gratuites (une seule suffit). Aucune télémétrie : seuls le titre et l'année des films partent vers ces deux services.
+Les notes viennent de [OMDb](https://www.omdbapi.com) et de [TMDB](https://www.themoviedb.org), avec vos propres clés gratuites. Aucune télémétrie : seuls le titre et l’année des films partent vers ces deux services, et une requête par jour vers GitHub vérifie la dernière version (désactivable).
 
 Licence MIT.

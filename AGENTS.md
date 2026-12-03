@@ -6,7 +6,7 @@ Les demandes explicites de l'utilisateur priment sur ce document.
 
 ## État du projet
 
-**Versions 0.1 à 0.5 livrées le 3 décembre 2026** (specs 001 à 005) : clés, recherche TMDB et OMDb avec cache et quota, mode liste, menu contextuel ; détection générique (« Titre (année) », affiches) ; mode pastilles par site (`registerContentScripts`, autorisations facultatives), seuils et atténuation ; adaptateurs dédiés et domaines changeants ; séries avec note globale et notes par saison (pas de suivi des épisodes). Prochaine étape : version 1.0 (`docs/PLAN.md` § 8). Validés : nom Verdict, deux clés (TMDB, OMDb) dont une seule suffit, distribution par zip seulement, marque neutre de shadcn, films d'abord et séries en 0.5, sites à adaptateur dédié (§ 3 du plan).
+**Versions 0.1 à 1.0 livrées le 3 décembre 2026** (specs 001 à 006) : clés, recherche TMDB et OMDb avec cache et quota, mode liste, menu contextuel ; détection générique (« Titre (année) », affiches) ; mode pastilles par site (`registerContentScripts`, autorisations facultatives), seuils et atténuation ; adaptateurs dédiés et domaines changeants ; séries avec note globale et notes par saison (pas de suivi des épisodes) ; 1.0 : page d'installation, Release automatique, avis de nouvelle version, anglais. Prochaine étape : à définir avec l'utilisateur. Validés : nom Verdict, deux clés (TMDB, OMDb) dont une seule suffit, distribution par zip seulement, marque neutre de shadcn, films d'abord et séries en 0.5, sites à adaptateur dédié (§ 3 du plan).
 
 ## Le produit
 
@@ -22,7 +22,7 @@ src/popup/           Mode liste
 src/options/         Clés, mode par défaut, seuils, sites autorisés
 src/shared/          Logique pure : couleurs, correspondance des titres, reconnaissance des domaines, messages
 src/styles/          socle-shadcn.css (copie du maître perso), polices Inter
-_locales/fr/         Textes de l'extension (noms de messages : lettres, chiffres, _ et @ seulement, sinon Chrome refuse l'extension)
+_locales/fr|en/      Textes de l'extension (fr par défaut, en pour un navigateur en anglais ; mêmes clés, vérifié par les tests) (noms de messages : lettres, chiffres, _ et @ seulement, sinon Chrome refuse l'extension)
 icones/              verdict.svg (source) et PNG 16 à 128 produits par npm run icones
 tests/               Vitest (logique pure) et pages de test locales (tests/pages/)
 site/                Page d'installation publiée sur GitHub Pages
@@ -39,6 +39,9 @@ docs/                PLAN.md, adr/, specs/, captures/ (captures de la maquette)
 | `npm run lint` | ESLint |
 | `npm run zip` | Zip de l'extension seule dans `dist/verdict-<version>.zip` |
 | `npm run icones` | PNG des icônes depuis `icones/verdict.svg` (Playwright requis, voir `outils/icones.mjs`) |
+| `npm run captures` | Captures de `site/captures/` depuis `tests/pages/vitrine.html`, notes simulées (Playwright requis) |
+
+**Publier une version** : version identique dans `manifest.json` et `package.json`, notes de livraison remplies dans la spec, puis tag `vX.Y.Z` poussé : `.github/workflows/release.yml` vérifie, zippe et publie la Release (`verdict-X.Y.Z.zip` et `verdict.zip`, lien fixe de la page d'installation). Le zip contient un dossier `verdict/`.
 
 **Piège Brave/Chrome** : une extension non empaquetée garde la version installée (service worker, textes `_locales`, autorisations du manifeste) tant qu'on ne clique pas sur « Recharger », alors que popup et options sont relus sur le disque. Popup et options comparent les deux versions (`src/shared/version.js`) et proposent de recharger.
 
@@ -61,7 +64,7 @@ Test automatisé dans Chromium (Playwright) : `--load-extension` exige `ignoreDe
 ## Règles de l'extension
 
 - **Manifest V3**, JavaScript en modules ES **sans étape de build**, types en JSDoc. npm ne sert qu'aux outils.
-- **Permissions minimales** : `storage`, `activeTab`, `scripting`, `contextMenus`. Accès réseau limité à `api.themoviedb.org`, `www.omdbapi.com` et `api.github.com` (version). Le mode pastille demande l'accès **site par site** (`optional_host_permissions`, au moment où l'utilisateur l'active) ; « tous les sites » seulement sur demande explicite. Toute nouvelle permission = un ADR.
+- **Permissions minimales** : `storage`, `activeTab`, `scripting`, `contextMenus`, `alarms`. Accès réseau limité à `api.themoviedb.org`, `www.omdbapi.com` et `api.github.com` (une requête par jour pour la version, ADR 0004, désactivable). Le mode pastille demande l'accès **site par site** (`optional_host_permissions`, au moment où l'utilisateur l'active) ; « tous les sites » seulement sur demande explicite. Toute nouvelle permission = un ADR.
 - **Réseau uniquement dans le service worker**. Les scripts de contenu n'appellent aucune API et ne voient jamais les clés.
 - **Clés** : saisies par l'utilisateur, gardées dans `chrome.storage.local`, jamais dans le dépôt, les journaux ni les messages d'erreur. L'extension marche avec une seule clé (ADR 0002).
 - **Cache** : 7 jours par film, 1 jour pour « introuvable », requêtes identiques regroupées ; quota OMDb compté et affiché.
@@ -76,7 +79,7 @@ Test automatisé dans Chromium (Playwright) : `--load-extension` exige `ignoreDe
 - **Socle commun des applis perso** : `src/styles/socle-shadcn.css` est une copie du maître `perso/socle/socle-shadcn.css`, à ne pas modifier ici. Inter embarquée, contrôles de 36 px, rayons 8 / 14 / 12 px, onglets shadcn pour les choix exclusifs, libellés en casse de phrase. **Marque neutre de shadcn** (valeurs par défaut du socle) : les seules couleurs vives sont celles des notes.
 - **Pilules** : rayon égal à la moitié de la hauteur (12 px pour la pastille de 24 px), jamais 999px.
 - **Pas d'emoji** : icônes SVG Lucide au trait, décoratives (`aria-hidden`).
-- **Textes** : français par défaut dans `_locales/fr/messages.json`, anglais en 1.0 ; titres qui nomment la chose, boutons « verbe + objet ». Typographie : apostrophe ’, guillemets « », pas de tiret cadratin.
+- **Textes** : français par défaut dans `_locales/fr/messages.json`, anglais dans `_locales/en/` (tout nouveau texte dans les deux) ; titres qui nomment la chose, boutons « verbe + objet ». Typographie : apostrophe ’, guillemets « », pas de tiret cadratin.
 - **Thème** : clair, sombre selon le système ; `darkreader-lock` sur les pages de l'extension et sur `site/`.
 - **Accessibilité** : WCAG 2.2 AA, clavier, focus visible, `prefers-reduced-motion`.
 
@@ -91,7 +94,8 @@ Test automatisé dans Chromium (Playwright) : `--load-extension` exige `ignoreDe
 
 - Dépôt **public** `gharel/verdict` (licence MIT), branche `main`.
 - GitHub Pages publie `site/` et `maquette/` par Actions (`.github/workflows/pages.yml`), actions épinglées par SHA.
-- Une Release par tag `v*`, avec le zip de l'extension en pièce jointe (à venir en 1.0). La version de `manifest.json` suit le tag.
+- Une Release par tag `v*`, publiée par `release.yml` avec le zip en pièce jointe. La version de `manifest.json` suit le tag.
+- **Page publique et README** : ne nommer ni montrer aucun site de streaming ; captures faites sur les pages de test.
 - Messages de commit en français, Conventional Commits (`feat(popup): …`).
 - Ne pas committer `node_modules/`, `dist/`, `.env`, clés ni réglages d'IDE. Fins de ligne LF.
 - Pas de `push --force`, de `reset --hard` ni de réécriture d'historique sans demande explicite.

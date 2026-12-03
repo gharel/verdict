@@ -1,6 +1,6 @@
 {
   "name": "verdict",
-  "version": "0.5.4",
+  "version": "1.0.0",
   "private": true,
   "description": "Extension Brave : la note IMDb des films d'une page.",
   "type": "module",
@@ -9,7 +9,8 @@
     "test": "vitest run",
     "lint": "eslint .",
     "zip": "node outils/zip.mjs",
-    "icones": "node outils/icones.mjs"
+    "icones": "node outils/icones.mjs",
+    "captures": "node outils/captures.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",

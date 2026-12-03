@@ -1,6 +1,6 @@
 # 006 : version 1.0, publication
 
-- Statut : proposée
+- Statut : livrée (3 décembre 2026)
 - Lot : 1.0 (docs/PLAN.md § 8)
 
 ## Contexte
@@ -11,43 +11,43 @@ Les fonctions sont là (0.1 à 0.5). La 1.0 rend Verdict installable et maintena
 
 ### Page d'installation (`site/`, gharel.github.io/verdict)
 
-- [ ] Une page : à quoi sert Verdict (une phrase et deux captures : liste et pastilles), bouton « Télécharger Verdict » vers le zip de la dernière Release, installation en 4 étapes (dézipper, `brave://extensions`, mode développeur, « Charger l'extension non empaquetée »), clés TMDB et OMDb (où les prendre, une seule suffit), mise à jour (remplacer le dossier puis ⟳), confidentialité (seuls titre et année partent vers TMDB et OMDb, clés gardées dans le navigateur, aucune statistique).
-- [ ] Le lien de téléchargement vise `releases/latest/download/verdict.zip` (nom fixe), donc la page n'a pas à changer à chaque version.
-- [ ] Socle shadcn, marque neutre, clair et sombre, `darkreader-lock` ; aucune ressource distante (polices et images dans `site/`).
-- [ ] 320 px et 1280 px sans débordement horizontal.
-- [ ] **Aucun site de streaming nommé ni montré** : captures faites sur les pages de test locales, sites « dédiés » décrits comme « IMDb, Letterboxd, AlloCiné, Netflix et quelques autres ».
+- [x] Une page : à quoi sert Verdict (une phrase et deux captures : liste et pastilles), bouton « Télécharger Verdict » vers le zip de la dernière Release, installation en 4 étapes (dézipper, `brave://extensions`, mode développeur, « Charger l'extension non empaquetée »), clés TMDB et OMDb (où les prendre, une seule suffit), mise à jour (remplacer le dossier puis ⟳), confidentialité (seuls titre et année partent vers TMDB et OMDb, clés gardées dans le navigateur, aucune statistique).
+- [x] Le lien de téléchargement vise `releases/latest/download/verdict.zip` (nom fixe), donc la page n'a pas à changer à chaque version.
+- [x] Socle shadcn, marque neutre, clair et sombre, `darkreader-lock` ; aucune ressource distante (polices et images dans `site/`).
+- [x] 320 px et 1280 px sans débordement horizontal.
+- [x] **Aucun site de streaming nommé ni montré** : captures faites sur les pages de test locales, sites « dédiés » décrits comme « IMDb, Letterboxd, AlloCiné, Netflix et quelques autres ».
 
 ### Release automatique
 
-- [ ] Nouveau workflow `.github/workflows/release.yml`, déclenché par un tag `v*` : `npm ci`, lint, tests, vérification que le tag égale la version du manifeste (échec sinon), zip, Release GitHub avec deux pièces jointes : `verdict-<version>.zip` et `verdict.zip` (pour le lien fixe).
-- [ ] Notes de Release reprises de la section « Notes de livraison » de la spec de la version (ou générées par GitHub à défaut).
-- [ ] Actions épinglées par SHA, permissions du jeton limitées à `contents: write`.
+- [x] Nouveau workflow `.github/workflows/release.yml`, déclenché par un tag `v*` : `npm ci`, lint, tests, vérification que le tag égale la version du manifeste (échec sinon), zip, Release GitHub avec deux pièces jointes : `verdict-<version>.zip` et `verdict.zip` (pour le lien fixe).
+- [x] Notes de Release reprises de la section « Notes de livraison » de la spec de la version (ou générées par GitHub à défaut).
+- [x] Actions épinglées par SHA, permissions du jeton limitées à `contents: write`.
 
 ### Avis de nouvelle version
 
-- [ ] Le service worker interroge `https://api.github.com/repos/gharel/verdict/releases/latest` au plus une fois par 24 h (alarme `chrome.alarms` ou au réveil), sans clé, sans autre donnée envoyée.
-- [ ] Si `tag_name` est plus récent que la version installée : bandeau dans les options et ligne discrète au pied du popup, « Verdict X.Y.Z est disponible », lien vers la page d'installation.
-- [ ] Interrupteur « Vérifier les nouvelles versions » dans les options, activé par défaut ; désactivé, aucune requête vers GitHub.
-- [ ] Échec réseau ou quota GitHub : silence, nouvel essai le lendemain.
-- [ ] Nouvelle autorisation `https://api.github.com/*` et permission `alarms` : ADR 0004 (déjà annoncé par l'ADR 0003).
+- [x] Le service worker interroge `https://api.github.com/repos/gharel/verdict/releases/latest` au plus une fois par 24 h (alarme `chrome.alarms` ou au réveil), sans clé, sans autre donnée envoyée.
+- [x] Si `tag_name` est plus récent que la version installée : bandeau dans les options et ligne discrète au pied du popup, « Verdict X.Y.Z est disponible », lien vers la page d'installation.
+- [x] Interrupteur « Vérifier les nouvelles versions » dans les options, activé par défaut ; désactivé, aucune requête vers GitHub.
+- [x] Échec réseau ou quota GitHub : silence, nouvel essai le lendemain.
+- [x] Nouvelle autorisation `https://api.github.com/*` et permission `alarms` : ADR 0004 (déjà annoncé par l'ADR 0003).
 
 ### Anglais
 
-- [ ] `_locales/en/messages.json` complet ; `default_locale` reste `fr`. Brave en anglais affiche l'extension en anglais, tout autre langue en français.
-- [ ] Le catalogue de secours (`chargerTextes`) suit la langue de l'interface (`chrome.i18n.getUILanguage()`).
-- [ ] Nombres et dates selon la langue (« 1 000 » ou « 1,000 », « 7,4 » ou « 7.4 »).
-- [ ] Test : mêmes clés en `fr` et `en`, mêmes paramètres `$NOM$`, aucun caractère de contrôle.
-- [ ] Page d'installation en français seulement (hors périmètre pour l'anglais).
+- [x] `_locales/en/messages.json` complet ; `default_locale` reste `fr`. Brave en anglais affiche l'extension en anglais, tout autre langue en français.
+- [x] Le catalogue de secours (`chargerTextes`) suit la langue de l'interface (`chrome.i18n.getUILanguage()`).
+- [x] Nombres et dates selon la langue (« 1 000 » ou « 1,000 », « 7,4 » ou « 7.4 »).
+- [x] Test : mêmes clés en `fr` et `en`, mêmes paramètres `$NOM$`, aucun caractère de contrôle.
+- [x] Page d'installation en français seulement (hors périmètre pour l'anglais).
 
 ### Icônes et captures
 
-- [ ] Icône relue à 16 px sur barre claire et sombre (une seule couleur, lisible), PNG 16 à 128 régénérés par `npm run icones`.
-- [ ] Script `outils/captures.mjs` (Playwright) qui produit les captures du site et du README depuis les pages de test : popup en liste (clair, sombre), pastilles sur une grille d'affiches, options. Notes simulées, jamais de vraie clé.
+- [x] Icône relue à 16 px sur barre claire et sombre (une seule couleur, lisible), PNG 16 à 128 régénérés par `npm run icones`.
+- [x] Script `outils/captures.mjs` (Playwright) qui produit les captures du site et du README depuis les pages de test : popup en liste (clair, sombre), pastilles sur une grille d'affiches, options. Notes simulées, jamais de vraie clé.
 
 ### Finitions
 
-- [ ] README à jour (installation, clés, développement), `docs/PLAN.md` § 8 coché.
-- [ ] Version `1.0.0`, tag `v1.0.0`, Release publiée par le workflow.
+- [x] README à jour (installation, clés, développement), `docs/PLAN.md` § 8 coché.
+- [x] Version `1.0.0`, tag `v1.0.0`, Release publiée par le workflow.
 
 ## Vérification
 
@@ -65,4 +65,11 @@ Les fonctions sont là (0.1 à 0.5). La 1.0 rend Verdict installable et maintena
 
 ## Notes de livraison
 
-(à remplir)
+- **Installation** : page https://gharel.github.io/verdict/ avec bouton de téléchargement (lien fixe `releases/latest/download/verdict.zip`), installation en 4 étapes, clés, mise à jour, confidentialité. Le zip contient maintenant un dossier `verdict/`, prêt à charger après dézippage.
+- **Nouvelle version** : vérification une fois par jour (permission `alarms`, accès `api.github.com`, ADR 0004), bandeau dans les options et ligne au pied du popup, interrupteur « Vérifier les nouvelles versions » (activé par défaut).
+- **Anglais** : l'extension suit la langue de Brave (anglais si Brave est en anglais, français sinon), y compris les notes (7.6 ou 7,6), les nombres (1,000 ou 1 000) et l'heure.
+- **Pastilles** : la bulle d'une pastille reste dans la fenêtre (décalée près des bords, au-dessus si la place manque en bas).
+- **Options** : les interrupteurs restent à droite des textes longs ; plus de vide sous une liste de sites vide.
+- Icône relue à 16 px sur barres claire et sombre : gardée telle quelle. Captures produites par `npm run captures` sur une page de démonstration, notes simulées.
+- Vérifié : Vitest (148 tests), ESLint, Chromium en français et en anglais (options, popup, avis de version avec réponse GitHub simulée, interrupteur), page d'installation à 320 et 1280 px en clair et en sombre. Non vérifié : Brave lui-même, une vraie réponse de l'API GitHub avant la première Release.
+- Hors 1.0 : les recherches TMDB restent en `fr-FR` même en anglais (titres renvoyés en français) ; la page d'installation est en français seulement.
