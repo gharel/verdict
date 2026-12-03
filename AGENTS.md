@@ -1,0 +1,89 @@
+# AGENTS.md : Verdict (notes des films sur la page)
+
+Consignes pour les agents de code (Claude Code, Codex, Copilot…) et pour les humains qui travaillent sur ce dépôt. Le produit et le benchmark sont décrits dans `docs/PLAN.md`, les décisions dans `docs/adr/`, chaque fonctionnalité dans `docs/specs/`.
+
+Les demandes explicites de l'utilisateur priment sur ce document.
+
+## État du projet
+
+Plan et maquette validés le 3 décembre 2026 ; aucun code d'extension encore. Prochaine étape : version 0.1 (`docs/PLAN.md` § 8). Validés : nom Verdict, deux clés (TMDB, OMDb) dont une seule suffit, distribution par zip seulement, marque neutre de shadcn, films d'abord et séries en 0.5, sites à adaptateur dédié (§ 3 du plan).
+
+## Le produit
+
+Une extension Manifest V3 pour Brave (et tout navigateur Chromium, ordinateur seulement) qui reconnaît les films d'une page (données structurées, adaptateurs par site, affiches et « Titre (année) ») et affiche leur note IMDb, soit dans une **liste** du popup, soit en **pastille** à côté du titre. Code couleur : rouge sous 5, orange de 5 à 6,9, jaune de 7 à 7,9, vert à 8 et plus, gris sans note ou film incertain.
+
+## Organisation (cible)
+
+```
+manifest.json
+src/background/      Service worker : appels TMDB et OMDb, cache, quota, vérification de version
+src/content/         Détection, pastilles (Shadow DOM), adaptateurs par site (src/content/sites/)
+src/popup/           Mode liste
+src/options/         Clés, mode par défaut, seuils, sites autorisés
+src/shared/          Logique pure : couleurs, correspondance des titres, reconnaissance des domaines, messages
+src/styles/          socle-shadcn.css (copie du maître perso), polices Inter
+_locales/fr, en/     Textes de l'extension (fr par défaut)
+tests/               Vitest (logique pure) et pages de test locales (tests/pages/)
+site/                Page d'installation publiée sur GitHub Pages
+maquette/            Maquette de référence validée (notes d'exemple)
+docs/                PLAN.md, adr/, specs/, captures/ (captures de la maquette)
+```
+
+## Commandes (à venir avec la 0.1)
+
+| Commande | Rôle |
+| --- | --- |
+| `npm ci` | Installer les outils (ESLint, Vitest) ; l'extension elle-même n'a pas de dépendance |
+| `npm test` | Tests Vitest |
+| `npm run lint` | ESLint |
+| `npm run zip` | Zip de l'extension dans `dist/` |
+
+Charger l'extension en développement : `brave://extensions`, mode développeur, « Charger l'extension non empaquetée », choisir la racine du dépôt.
+
+## Façon de travailler
+
+1. **Lire avant d'écrire** : `docs/PLAN.md`, la spec concernée et les fichiers touchés.
+2. **Une fonctionnalité = une spec courte** (`docs/specs/NNN-nom.md`, modèle dans `docs/specs/README.md`), validée par l'utilisateur, **puis les tests, puis le code**.
+3. **Une décision structurante** (API, permission, format de stockage, distribution) = un ADR dans `docs/adr/NNNN-titre.md`.
+4. **Petits changements ciblés**, un sujet par commit. Logique pure dans `src/shared/`, effets de bord aux bords (service worker, scripts de contenu, vues).
+5. **Sous-agents** seulement si l'utilisateur le demande ; leur attribuer des fichiers distincts.
+6. **Ce fichier est la mémoire partagée du projet** : le mettre à jour quand une règle ou une commande change, en restant court. `CLAUDE.md` ne fait que l'importer.
+7. **Rendre compte honnêtement** : ce qui a changé, ce qui a été vérifié, ce qui ne l'a pas été.
+
+## Règles de l'extension
+
+- **Manifest V3**, JavaScript en modules ES **sans étape de build**, types en JSDoc. npm ne sert qu'aux outils.
+- **Permissions minimales** : `storage`, `activeTab`, `scripting`, `contextMenus`. Accès réseau limité à `api.themoviedb.org`, `www.omdbapi.com` et `api.github.com` (version). Le mode pastille demande l'accès **site par site** (`optional_host_permissions`, au moment où l'utilisateur l'active) ; « tous les sites » seulement sur demande explicite. Toute nouvelle permission = un ADR.
+- **Réseau uniquement dans le service worker**. Les scripts de contenu n'appellent aucune API et ne voient jamais les clés.
+- **Clés** : saisies par l'utilisateur, gardées dans `chrome.storage.local`, jamais dans le dépôt, les journaux ni les messages d'erreur. L'extension marche avec une seule clé (ADR 0002).
+- **Cache** : 7 jours par film, 1 jour pour « introuvable », requêtes identiques regroupées ; quota OMDb compté et affiché.
+- **Correspondance** : un film n'est retenu que si la correspondance est sûre (titre proche, année à un an près) ; sinon gris « à confirmer », jamais de note posée au hasard.
+- **Sites** : un adaptateur se reconnaît par le nom du site **sans l'extension du domaine** (Flemmix et Wiflix en changent souvent) ; jamais de domaine complet écrit en dur dans la détection. Un adaptateur cassé retombe sur la détection générique, sans erreur visible.
+- **Pages hôtes** : pastilles dans un **Shadow DOM**, aucun style global injecté, aucune modification de la mise en page ; `MutationObserver` limité et `IntersectionObserver` pour ne chercher que les films visibles. Toujours retirable proprement.
+- **Aucune ressource distante** à l'exécution (police, icône, script), aucune télémétrie, aucun `eval`. Seuls titre et année partent vers TMDB et OMDb.
+- **Code couleur** : seuils par défaut 5, 7, 8, modifiables ; le chiffre est toujours écrit dans la pastille ; texte foncé sur orange et jaune, blanc sur rouge et vert, contraste 4,5:1.
+
+## Interface
+
+- **Socle commun des applis perso** : `src/styles/socle-shadcn.css` est une copie du maître `perso/socle/socle-shadcn.css`, à ne pas modifier ici. Inter embarquée, contrôles de 36 px, rayons 8 / 14 / 12 px, onglets shadcn pour les choix exclusifs, libellés en casse de phrase. **Marque neutre de shadcn** (valeurs par défaut du socle) : les seules couleurs vives sont celles des notes.
+- **Pilules** : rayon égal à la moitié de la hauteur (12 px pour la pastille de 24 px), jamais 999px.
+- **Pas d'emoji** : icônes SVG Lucide au trait, décoratives (`aria-hidden`).
+- **Textes** : français par défaut dans `_locales/fr/messages.json`, anglais en 1.0 ; titres qui nomment la chose, boutons « verbe + objet ». Typographie : apostrophe ’, guillemets « », pas de tiret cadratin.
+- **Thème** : clair, sombre selon le système ; `darkreader-lock` sur les pages de l'extension et sur `site/`.
+- **Accessibilité** : WCAG 2.2 AA, clavier, focus visible, `prefers-reduced-motion`.
+
+## Vérification
+
+- Logique pure : Vitest (correspondance des titres, couleurs, domaines, cache), tests déterministes sans réseau.
+- Détection : pages de test locales (`tests/pages/`) en JSON-LD, liste « Titre (année) », grille d'affiches.
+- Interface : popup et options en clair et en sombre ; `site/` à 320 px et 1280 px, sans débordement horizontal.
+- Avant chaque Release : chargement dans Brave, une page de chaque adaptateur, les trois cas de clés (OMDb seule, TMDB seule, les deux).
+
+## Git et publication
+
+- Dépôt **public** `gharel/verdict` (licence MIT), branche `main`.
+- GitHub Pages publie `site/` et `maquette/` par Actions (`.github/workflows/pages.yml`), actions épinglées par SHA.
+- Une Release par tag `v*`, avec le zip de l'extension en pièce jointe (à venir en 1.0). La version de `manifest.json` suit le tag.
+- Messages de commit en français, Conventional Commits (`feat(popup): …`).
+- Ne pas committer `node_modules/`, `dist/`, `.env`, clés ni réglages d'IDE. Fins de ligne LF.
+- Pas de `push --force`, de `reset --hard` ni de réécriture d'historique sans demande explicite.

@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="darkreader-lock">
+<meta name="theme-color" content="#ffffff">
+<title>Verdict · maquette</title>
+<style>
+@font-face {
+  font-family: 'Inter Variable'; font-style: normal; font-display: swap; font-weight: 100 900;
+  src: url(polices/inter-latin-ext-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Inter Variable'; font-style: normal; font-display: swap; font-weight: 100 900;
+  src: url(polices/inter-latin-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+</style>
+<link rel="stylesheet" href="socle-shadcn.css">
+<style>
+/* Marque : neutre shadcn (valeurs par défaut du socle). Seules les notes sont en couleur. */
+:root {
+  --note-rouge: oklch(0.53 0.2 27);   --note-rouge-txt: #fff;
+  --note-orange: oklch(0.76 0.15 62); --note-orange-txt: oklch(0.2 0 0);
+  --note-jaune: oklch(0.88 0.16 96);  --note-jaune-txt: oklch(0.2 0 0);
+  --note-vert: oklch(0.52 0.13 150);  --note-vert-txt: #fff;
+  --note-gris: var(--muted);          --note-gris-txt: var(--muted-foreground);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--muted);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+}
+.page { max-width: 1120px; margin: 0 auto; padding: 24px 16px 64px; }
+.entete { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.entete h1 { margin: 0; font-size: var(--text-2xl); font-weight: 600; letter-spacing: -0.01em; }
+.intro { margin: 0 0 32px; color: var(--muted-foreground); max-width: 62ch; }
+.ecran { margin-top: 48px; }
+.ecran > h2 { margin: 0 0 4px; font-size: var(--text-lg); font-weight: 600; }
+.ecran > p { margin: 0 0 16px; color: var(--muted-foreground); font-size: var(--text-sm); max-width: 70ch; }
+.rangee { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+
+/* ---------- Pastille de note ---------- */
+.note {
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+  min-width: 36px; height: 24px; padding: 0 7px;
+  border-radius: var(--radius-pastille);
+  font: 600 13px/1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.note svg { width: 11px; height: 11px; }
+.note--rouge { background: var(--note-rouge); color: var(--note-rouge-txt); }
+.note--orange { background: var(--note-orange); color: var(--note-orange-txt); }
+.note--jaune { background: var(--note-jaune); color: var(--note-jaune-txt); }
+.note--vert { background: var(--note-vert); color: var(--note-vert-txt); }
+.note--gris { background: var(--note-gris); color: var(--note-gris-txt); border: 1px dashed var(--input); }
+.note--lg { height: 32px; min-width: 48px; font-size: 15px; border-radius: 16px; }
+
+/* ---------- Popup (fenêtre de l'extension, 380 px) ---------- */
+.popup {
+  width: 380px; max-width: 100%;
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  display: flex; flex-direction: column;
+}
+.popup__haut { padding: 14px 16px 12px; display: grid; gap: 12px; border-bottom: 1px solid var(--border); }
+.popup__marque { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.logo { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.logo__tuile {
+  width: 24px; height: 24px; border-radius: 6px;
+  background: var(--primary); color: var(--primary-foreground);
+  display: grid; place-items: center;
+}
+.logo__tuile svg { width: 15px; height: 15px; }
+.popup__site { font-size: var(--text-xs); color: var(--muted-foreground); }
+.outils { display: flex; align-items: center; gap: 8px; font-size: var(--text-sm); }
+.outils .ui-select { width: auto; min-height: var(--control-h-sm); font-size: var(--text-sm); }
+.outils__compte { margin-right: auto; color: var(--muted-foreground); }
+.liste { list-style: none; margin: 0; padding: 4px 0; max-height: 440px; overflow: auto; }
+.film {
+  display: grid; grid-template-columns: 36px 1fr auto; gap: 12px; align-items: center;
+  padding: 8px 16px;
+}
+.film:hover { background: var(--accent); }
+.film--incertain .film__titre { color: var(--muted-foreground); }
+.affiche {
+  width: 36px; aspect-ratio: 2 / 3; border-radius: 4px;
+  background: linear-gradient(160deg, var(--a1, #444), var(--a2, #111));
+  display: grid; place-items: end start; padding: 3px;
+  color: #fff; font-size: 8px; font-weight: 600; line-height: 1.1; overflow: hidden;
+}
+.film__texte { min-width: 0; }
+.film__titre { margin: 0; font-size: var(--text-sm); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.film__titre a { color: inherit; text-decoration: none; }
+.film__titre a:hover { text-decoration: underline; }
+.film__meta { margin: 0; font-size: var(--text-xs); color: var(--muted-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.film__actions { display: flex; align-items: center; gap: 4px; }
+.film__reperer { opacity: 0; }
+.film:hover .film__reperer, .film__reperer:focus-visible { opacity: 1; }
+.popup__bas {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 10px 16px; border-top: 1px solid var(--border);
+  font-size: var(--text-xs); color: var(--muted-foreground);
+}
+.popup__bas a { color: var(--foreground); }
+.vide { padding: 32px 24px; text-align: center; display: grid; gap: 12px; justify-items: center; }
+.vide h3 { margin: 0; font-size: var(--text-base); font-weight: 600; }
+.vide p { margin: 0; font-size: var(--text-sm); color: var(--muted-foreground); max-width: 34ch; }
+.vide__icone { width: 40px; height: 40px; border-radius: 10px; background: var(--muted); display: grid; place-items: center; color: var(--muted-foreground); }
+
+/* ---------- Faux site hôte (mode pastille) ---------- */
+.navigateur {
+  border: 1px solid var(--border); border-radius: var(--radius-xl);
+  overflow: hidden; box-shadow: var(--shadow-md); background: var(--background);
+}
+.navigateur__barre {
+  display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+  background: var(--sidebar); border-bottom: 1px solid var(--border);
+  font-size: var(--text-xs); color: var(--muted-foreground);
+}
+.navigateur__url { flex: 1; min-width: 0; padding: 4px 10px; border-radius: 6px; background: var(--background); border: 1px solid var(--border); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.navigateur__ext { width: 26px; height: 26px; border-radius: 6px; display: grid; place-items: center; background: var(--primary); color: var(--primary-foreground); position: relative; }
+.navigateur__ext svg { width: 15px; height: 15px; }
+.navigateur__ext b { position: absolute; right: -6px; bottom: -5px; min-width: 16px; height: 14px; padding: 0 3px; border-radius: 7px; background: var(--note-vert); color: #fff; font-size: 9px; display: grid; place-items: center; }
+
+/* site de streaming fictif : toujours sombre, comme les vrais */
+.stream { background: #141414; color: #eee; padding: 20px; }
+.stream h3 { margin: 0 0 12px; font-size: 18px; font-weight: 600; }
+.grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 12px; }
+.carte { position: relative; }
+.carte .affiche { width: 100%; border-radius: 6px; font-size: 13px; padding: 8px; }
+.carte__titre { margin: 6px 0 0; font-size: 13px; color: #ccc; }
+.carte .note { position: absolute; top: 6px; right: 6px; box-shadow: 0 1px 4px rgb(0 0 0 / 0.5); }
+.carte--atenuee .affiche, .carte--atenuee .carte__titre { opacity: 0.35; filter: grayscale(0.8); }
+.bulle {
+  position: absolute; top: 36px; right: 6px; z-index: 2; width: 220px;
+  background: var(--popover, var(--background)); color: var(--foreground);
+  border: 1px solid var(--border); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg); padding: 12px; font-size: var(--text-xs);
+  display: grid; gap: 8px;
+}
+.bulle__titre { font-size: var(--text-sm); font-weight: 600; margin: 0; }
+.bulle dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; }
+.bulle dt { color: var(--muted-foreground); }
+.bulle dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; }
+.bulle a { color: var(--foreground); font-weight: 500; }
+
+/* article fictif : détection « Titre (année) » */
+.article { padding: 24px; max-width: 680px; font-family: Georgia, 'Times New Roman', serif; }
+.article h3 { margin: 0 0 4px; font-size: 22px; }
+.article .chapo { margin: 0 0 16px; color: var(--muted-foreground); font-size: 15px; }
+.article ol { margin: 0; padding-left: 22px; display: grid; gap: 10px; font-size: 16px; }
+.article .note { margin-left: 6px; font-family: var(--font-sans); }
+
+/* ---------- Options ---------- */
+.options { max-width: 720px; display: grid; gap: 16px; }
+.options .ui-card { gap: 16px; }
+.ligne { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.ligne > div { min-width: 0; }
+.ligne p { margin: 0; }
+.cle { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.etat { font-size: var(--text-xs); display: inline-flex; align-items: center; gap: 6px; }
+.seuils { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.seuil { border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 10px; display: grid; gap: 8px; justify-items: start; }
+.seuil > span:not(.note) { font-size: var(--text-xs); color: var(--muted-foreground); }
+.seuil .ui-input { min-height: var(--control-h-sm); }
+.sites { list-style: none; margin: 0; padding: 0; display: grid; }
+.sites li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); font-size: var(--text-sm); }
+.sites li:first-child { border-top: 0; }
+.sites li span:first-child { margin-right: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.jauge { height: 8px; border-radius: 4px; background: var(--muted); overflow: hidden; }
+.jauge i { display: block; height: 100%; width: 13%; background: var(--primary); }
+.petit { font-size: var(--text-xs); color: var(--muted-foreground); }
+.legende { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: var(--text-sm); align-items: center; }
+.legende span { display: inline-flex; align-items: center; gap: 6px; }
+
+@media (max-width: 600px) {
+  .seuils { grid-template-columns: repeat(2, 1fr); }
+  .cle { grid-template-columns: 1fr; }
+  .ligne { flex-wrap: wrap; }
+  .ui-field__description, .etat { overflow-wrap: anywhere; flex-wrap: wrap; }
+  .article { padding: 16px; }
+  .stream { padding: 14px; }
+  .grille { grid-template-columns: repeat(2, 1fr); }
+  .bulle { right: auto; left: 0; width: 100%; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- Icônes Lucide (trait) -->
+  <symbol id="i-verdict" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 6 7 13 7-13"/></symbol>
+  <symbol id="i-etoile" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.5 1.3 6.6L12 17.3l-5.9 3.2 1.3-6.6-4.9-4.5 6.6-.8z"/></symbol>
+  <symbol id="i-viser" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="22" x2="18" y1="12" y2="12"/><line x1="6" x2="2" y1="12" y2="12"/><line x1="12" x2="12" y1="6" y2="2"/><line x1="12" x2="12" y1="22" y2="18"/></symbol>
+  <symbol id="i-reglages" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-cle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18"/><path d="M3 7.5h4"/><path d="M3 12h18"/><path d="M3 16.5h4"/><path d="M17 3v18"/><path d="M17 7.5h4"/><path d="M17 16.5h4"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-lune" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+</svg>
+
+<main class="page">
+  <div class="entete">
+    <h1>Verdict</h1>
+    <button class="ui-btn ui-btn--outline ui-btn--sm" type="button" id="theme" aria-label="Changer de thème">
+      <svg width="16" height="16"><use href="#i-lune"/></svg> Thème
+    </button>
+  </div>
+  <p class="intro">Maquette de l'extension : la liste dans le popup, les pastilles posées sur les sites, la page d'options. Les notes affichées sont des exemples.</p>
+
+  <div class="legende" aria-label="Code couleur">
+    <span><i class="note note--rouge">4,2</i> moins de 5</span>
+    <span><i class="note note--orange">6,1</i> 5 à 6,9</span>
+    <span><i class="note note--jaune">7,4</i> 7 à 7,9</span>
+    <span><i class="note note--vert">8,6</i> 8 et plus</span>
+    <span><i class="note note--gris">?</i> pas de note ou film incertain</span>
+  </div>
+
+  <!-- ==================== 1. POPUP ==================== -->
+  <section class="ecran">
+    <h2>1. Mode liste : le popup</h2>
+    <p>Clic sur l'icône de Verdict ou <kbd>Alt+Maj+V</kbd>. Les films sont triés par note. Un clic sur le titre ouvre la fiche IMDb, la cible fait défiler la page jusqu'au film. Le sélecteur du haut choisit le mode pour ce site.</p>
+    <div class="rangee">
+
+      <div class="popup" role="dialog" aria-label="Verdict">
+        <div class="popup__haut">
+          <div class="popup__marque">
+            <span class="logo"><span class="logo__tuile"><svg><use href="#i-verdict"/></svg></span>Verdict</span>
+            <button class="ui-btn ui-btn--ghost ui-btn--icon ui-btn--sm" type="button" aria-label="Options"><svg width="16" height="16"><use href="#i-reglages"/></svg></button>
+          </div>
+          <div class="ui-tabs ui-tabs--block" role="tablist" aria-label="Mode sur ce site">
+            <button class="ui-tabs__trigger" role="tab" aria-selected="true">Liste</button>
+            <button class="ui-tabs__trigger" role="tab" aria-selected="false">Pastilles sur la page</button>
+          </div>
+          <div class="outils">
+            <span class="outils__compte">7 films sur allocine.fr</span>
+            <label class="petit" for="mini">Note mini</label>
+            <select class="ui-select" id="mini"><option>Toutes</option><option>5+</option><option>7+</option><option>8+</option></select>
+          </div>
+        </div>
+        <ul class="liste">
+          <li class="film">
+            <span class="affiche" style="--a1:#6b4a2b;--a2:#1a120b">Le Parrain</span>
+            <div class="film__texte">
+              <p class="film__titre"><a href="#">Le Parrain</a></p>
+              <p class="film__meta">1972 · RT 97 % · Metacritic 100</p>
+            </div>
+            <div class="film__actions">
+              <button class="ui-btn ui-btn--ghost ui-btn--icon ui-btn--sm film__reperer" aria-label="Repérer Le Parrain sur la page"><svg width="16" height="16"><use href="#i-viser"/></svg></button>
+              <span class="note note--vert">9,2</span>
+            </div>
+          </li>
+          <li class="film">
+            <span class="affiche" style="--a1:#2b4b6b;--a2:#0b141a">Inception</span>
+            <div class="film__texte">
+              <p class="film__titre"><a href="#">Inception</a></p>
+              <p class="film__meta">2010 · RT 87 % · Metacritic 74</p>
+            </div>
+            <div class="film__actions">
+              <button class="ui-btn ui-btn--ghost ui-btn--icon ui-btn--sm film__reperer" aria-label="Repérer Inception sur la page"><svg width="16" height="16"><use href="#i-viser"/></svg></button>
+              <span class="note note--vert">8,8</span>
+            </div>
+          </li>
+          <li class="film">
+            <span class="affiche" style="--a1:#8a2a2a;--a2:#2a0b0b">Amélie</span>
+            <div class="film__texte">
+              <p class="film__titre"><a href="#">Le Fabuleux Destin d'Amélie Poulain</a></p>
+              <p class="film__meta">2001 · RT 89 % · Metacritic 69</p>
+            </div>
+            <div class="film__actions">
+              <button class="ui-btn ui-btn--ghost ui-btn--icon ui-btn--sm film__reperer" aria-label="Repérer Amélie sur la page"><svg width="16" height="16"><use href="#i-viser"/></svg></button>
+              <span class="note note--vert">8,3</span>
+            </div>
+          </li>
+          <li class="film">
+            <span class="affiche" style="--a1:#3d5a3a;--a2:#101a0f">Dîner</span>
+            <div class="film__texte">
+              <p class="film__titre"><a href="#">Le Dîner de cons</a></p>
+              <p class="film__meta">1998 · RT 96 %</p>
+            </div>
+            <div class="film__actions">
+              <button class="ui-btn ui-btn--ghost ui-btn--icon ui-btn--sm film__reperer" aria-label="Repérer Le Dîner de cons sur la page"><svg width="16" height="16"><use href="#i-viser"/></svg></button>
+              <span class="note note--jaune">7,6</span>
+            </div>
+          </li>
+          <li class="film">
+            <span class="affiche" style="--a1:#a07a1a;--a2:#2a1f05">Astérix</span>
+            <div class="film__texte">
+              <p class="film__titre"><a href="#">Astérix et Obélix : Mission Cléopâtre</a></p>
+              <p class="film__meta">2002 · TMDB, clé OMDb absente</p>
+            </div>
+            <div class="film__actions">
+              <button class="ui-btn ui-btn--ghost ui-btn--icon ui-btn--sm film__reperer" aria-label="Repérer Astérix sur la page"><svg width="16" height="16"><use href="#i-viser"/></svg></button>
+              <span class="note note--orange" title="Note TMDB">6,9</span>
+            </div>
+          </li>
+          <li class="film">
+            <span class="affiche" style="--a1:#444;--a2:#111">Catwoman</span>
+            <div class="film__texte">
+              <p class="film__titre"><a href="#">Catwoman</a></p>
+              <p class="film__meta">2004 · RT 9 % · Metacritic 27</p>
+            </div>
+            <div class="film__actions">
+              <button class="ui-btn ui-btn--ghost ui-btn--icon ui-btn--sm film__reperer" aria-label="Repérer Catwoman sur la page"><svg width="16" height="16"><use href="#i-viser"/></svg></button>
+              <span class="note note--rouge">3,4</span>
+            </div>
+          </li>
+          <li class="film film--incertain">
+            <span class="affiche" style="--a1:#555;--a2:#222">?</span>
+            <div class="film__texte">
+              <p class="film__titre">« Le Bal »</p>
+              <p class="film__meta">3 films portent ce titre · <a href="#">Choisir</a></p>
+            </div>
+            <div class="film__actions"><span class="note note--gris">?</span></div>
+          </li>
+        </ul>
+        <div class="popup__bas">
+          <span>OMDb : 132 / 1 000 aujourd'hui</span>
+          <a href="#">Options</a>
+        </div>
+      </div>
+
+      <div class="popup" aria-label="Popup sans clé">
+        <div class="popup__haut">
+          <div class="popup__marque">
+            <span class="logo"><span class="logo__tuile"><svg><use href="#i-verdict"/></svg></span>Verdict</span>
+          </div>
+        </div>
+        <div class="vide">
+          <span class="vide__icone"><svg width="20" height="20"><use href="#i-cle"/></svg></span>
+          <h3>Ajoutez une clé pour voir les notes</h3>
+          <p>Une clé OMDb ou TMDB suffit. Les deux sont gratuites et prennent deux minutes à obtenir.</p>
+          <button class="ui-btn" type="button">Ajouter une clé</button>
+        </div>
+      </div>
+
+      <div class="popup" aria-label="Popup sans film">
+        <div class="popup__haut">
+          <div class="popup__marque">
+            <span class="logo"><span class="logo__tuile"><svg><use href="#i-verdict"/></svg></span>Verdict</span>
+          </div>
+        </div>
+        <div class="vide">
+          <span class="vide__icone"><svg width="20" height="20"><use href="#i-film"/></svg></span>
+          <h3>Aucun film sur cette page</h3>
+          <p>Verdict lit les titres, les années et le texte des affiches. Sélectionnez un titre puis clic droit, « Chercher la note », pour forcer la recherche.</p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ==================== 2. PASTILLES ==================== -->
+  <section class="ecran">
+    <h2>2. Mode pastilles : sur une plateforme de streaming</h2>
+    <p>La pastille se pose au coin de l'affiche. Au survol : le détail des notes. Option « atténuer sous 6 » activée ici : Catwoman est grisé. Le chiffre sur l'icône donne le nombre de films reconnus.</p>
+    <div class="navigateur">
+      <div class="navigateur__barre">
+        <span class="navigateur__url">streaming.example/parcourir/films</span>
+        <span class="navigateur__ext" aria-label="Verdict, 6 films"><svg><use href="#i-verdict"/></svg><b>6</b></span>
+      </div>
+      <div class="stream">
+        <h3>Tendances actuelles</h3>
+        <div class="grille">
+          <div class="carte">
+            <span class="affiche" style="--a1:#6b4a2b;--a2:#1a120b">Le Parrain</span>
+            <span class="note note--vert">9,2</span>
+            <p class="carte__titre">Le Parrain</p>
+          </div>
+          <div class="carte">
+            <span class="affiche" style="--a1:#2b4b6b;--a2:#0b141a">Inception</span>
+            <span class="note note--vert">8,8</span>
+            <div class="bulle" role="tooltip">
+              <p class="bulle__titre">Inception (2010)</p>
+              <dl>
+                <dt>IMDb</dt><dd><b>8,8</b> · 2,6 M votes</dd>
+                <dt>Rotten Tomatoes</dt><dd>87 %</dd>
+                <dt>Metacritic</dt><dd>74</dd>
+              </dl>
+              <a href="#">Voir sur IMDb</a>
+            </div>
+            <p class="carte__titre">Inception</p>
+          </div>
+          <div class="carte">
+            <span class="affiche" style="--a1:#3d5a3a;--a2:#101a0f">Le Dîner de cons</span>
+            <span class="note note--jaune">7,6</span>
+            <p class="carte__titre">Le Dîner de cons</p>
+          </div>
+          <div class="carte">
+            <span class="affiche" style="--a1:#a07a1a;--a2:#2a1f05">Astérix</span>
+            <span class="note note--orange">6,9</span>
+            <p class="carte__titre">Mission Cléopâtre</p>
+          </div>
+          <div class="carte carte--atenuee">
+            <span class="affiche" style="--a1:#444;--a2:#111">Catwoman</span>
+            <span class="note note--rouge">3,4</span>
+            <p class="carte__titre">Catwoman</p>
+          </div>
+          <div class="carte">
+            <span class="affiche" style="--a1:#8a2a2a;--a2:#2a0b0b">Amélie</span>
+            <span class="note note--vert">8,3</span>
+            <p class="carte__titre">Amélie</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="ecran">
+    <h2>3. Mode pastilles : dans un article</h2>
+    <p>Détection générique « Titre (année) » : la pastille suit le titre dans le texte, sans changer la mise en page du site.</p>
+    <div class="navigateur">
+      <div class="navigateur__barre">
+        <span class="navigateur__url">blog.example/10-films-a-voir-ce-week-end</span>
+        <span class="navigateur__ext" aria-label="Verdict, 4 films"><svg><use href="#i-verdict"/></svg><b>4</b></span>
+      </div>
+      <article class="article">
+        <h3>Quatre films à revoir ce week-end</h3>
+        <p class="chapo">Notre sélection pour les soirées pluvieuses.</p>
+        <ol>
+          <li><b>Intouchables (2011)</b><span class="note note--vert">8,5</span> : la comédie qui a tout emporté.</li>
+          <li><b>La Haine (1995)</b><span class="note note--vert">8,1</span> : toujours aussi juste.</li>
+          <li><b>Le Dîner de cons (1998)</b><span class="note note--jaune">7,6</span> : la mécanique parfaite.</li>
+          <li><b>Les Visiteurs 3 (2016)</b><span class="note note--rouge">3,6</span> : pour les fans seulement.</li>
+        </ol>
+      </article>
+    </div>
+  </section>
+
+  <!-- ==================== 4. OPTIONS ==================== -->
+  <section class="ecran">
+    <h2>4. Options</h2>
+    <p>Page ouverte depuis le popup. Chaque réglage est enregistré dès qu'il change, sans bouton « Enregistrer ».</p>
+    <div class="options">
+
+      <div class="ui-card">
+        <div class="ui-card__header">
+          <h3 class="ui-card__title">Clés d'accès</h3>
+          <p class="ui-card__description">Une seule clé suffit. Avec les deux, Verdict reconnaît les titres français et affiche la note IMDb.</p>
+        </div>
+        <div class="ui-field">
+          <label class="ui-label" for="omdb">Clé OMDb</label>
+          <div class="cle">
+            <input class="ui-input" id="omdb" type="password" value="1a2b3c4d" autocomplete="off">
+            <button class="ui-btn ui-btn--outline" type="button">Tester</button>
+          </div>
+          <span class="etat"><span class="ui-badge ui-badge--success"><svg><use href="#i-ok"/></svg>Valide</span> Notes IMDb, Rotten Tomatoes et Metacritic · 132 / 1 000 requêtes aujourd'hui</span>
+          <div class="jauge" aria-hidden="true"><i></i></div>
+        </div>
+        <div class="ui-field">
+          <label class="ui-label" for="tmdb">Clé TMDB</label>
+          <div class="cle">
+            <input class="ui-input" id="tmdb" type="password" placeholder="Collez votre clé ici" autocomplete="off">
+            <button class="ui-btn ui-btn--outline" type="button">Tester</button>
+          </div>
+          <p class="ui-field__description">Retrouve les titres français (« Le Parrain » → The Godfather). <a href="#">Obtenir une clé TMDB</a></p>
+        </div>
+      </div>
+
+      <div class="ui-card">
+        <div class="ui-card__header">
+          <h3 class="ui-card__title">Affichage</h3>
+        </div>
+        <div class="ligne">
+          <div><p class="ui-label">Mode par défaut</p><p class="petit">Chaque site peut avoir le sien, depuis le popup.</p></div>
+          <div class="ui-tabs" role="radiogroup" aria-label="Mode par défaut">
+            <button class="ui-tabs__trigger" role="radio" aria-checked="true">Liste</button>
+            <button class="ui-tabs__trigger" role="radio" aria-checked="false">Pastilles</button>
+          </div>
+        </div>
+        <div class="ligne">
+          <div><label class="ui-label" for="atten">Atténuer les films sous 6</label><p class="petit">En mode pastilles, les films mal notés passent en gris.</p></div>
+          <input class="ui-switch" type="checkbox" id="atten" role="switch" checked>
+        </div>
+        <div class="ligne">
+          <div><label class="ui-label" for="series">Inclure les séries</label><p class="petit">Arrive en version 0.5.</p></div>
+          <input class="ui-switch" type="checkbox" id="series" role="switch" disabled>
+        </div>
+        <div class="ui-field">
+          <span class="ui-label">Seuils de couleur</span>
+          <div class="seuils">
+            <div class="seuil"><span class="note note--rouge">4,2</span><span>moins de</span><input class="ui-input" value="5" inputmode="decimal" aria-label="Seuil orange"></div>
+            <div class="seuil"><span class="note note--orange">6,1</span><span>jusqu'à</span><input class="ui-input" value="6,9" disabled aria-label="Fin orange"></div>
+            <div class="seuil"><span class="note note--jaune">7,4</span><span>à partir de</span><input class="ui-input" value="7" inputmode="decimal" aria-label="Seuil jaune"></div>
+            <div class="seuil"><span class="note note--vert">8,6</span><span>à partir de</span><input class="ui-input" value="8" inputmode="decimal" aria-label="Seuil vert"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ui-card">
+        <div class="ui-card__header">
+          <h3 class="ui-card__title">Sites en mode pastilles</h3>
+          <p class="ui-card__description">Verdict ne lit une page qu'au clic sur son icône, sauf sur ces sites, où il a reçu l'autorisation de poser les pastilles.</p>
+        </div>
+        <ul class="sites">
+          <li><span>netflix.com</span><span class="ui-badge ui-badge--secondary">Adaptateur dédié</span><button class="ui-btn ui-btn--ghost ui-btn--sm">Retirer</button></li>
+          <li><span>allocine.fr</span><span class="ui-badge ui-badge--secondary">Adaptateur dédié</span><button class="ui-btn ui-btn--ghost ui-btn--sm">Retirer</button></li>
+          <li><span>blog.example</span><span class="ui-badge ui-badge--outline">Détection générique</span><button class="ui-btn ui-btn--ghost ui-btn--sm">Retirer</button></li>
+        </ul>
+      </div>
+
+      <div class="ui-card">
+        <div class="ligne">
+          <div><p class="ui-label">Version 0.3.0</p><p class="petit">La version 0.4.0 est disponible. Téléchargez le zip et remplacez le dossier de l'extension.</p></div>
+          <a class="ui-btn ui-btn--outline" href="#">Télécharger</a>
+        </div>
+        <div class="ligne">
+          <div><p class="ui-label">Cache</p><p class="petit">248 films gardés 7 jours, pour ménager le quota.</p></div>
+          <button class="ui-btn ui-btn--ghost" type="button">Vider</button>
+        </div>
+      </div>
+
+    </div>
+  </section>
+</main>
+
+<script>
+  // Thème : système, puis clair / sombre forcés
+  const racine = document.documentElement;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  const appliquer = (t) => {
+    if (t) racine.dataset.theme = t; else delete racine.dataset.theme;
+    meta.content = getComputedStyle(racine).getPropertyValue('--theme-color').trim() || '#ffffff';
+  };
+  let theme = null;
+  try { theme = localStorage.getItem('verdict-theme'); } catch {}
+  appliquer(theme);
+  document.getElementById('theme').addEventListener('click', () => {
+    const sombre = racine.dataset.theme ? racine.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    theme = sombre ? 'light' : 'dark';
+    try { localStorage.setItem('verdict-theme', theme); } catch {}
+    appliquer(theme);
+  });
+  // Onglets et choix exclusifs
+  document.querySelectorAll('.ui-tabs').forEach((liste) => {
+    liste.addEventListener('click', (e) => {
+      const b = e.target.closest('.ui-tabs__trigger');
+      if (!b) return;
+      const attr = b.hasAttribute('aria-checked') ? 'aria-checked' : 'aria-selected';
+      liste.querySelectorAll('.ui-tabs__trigger').forEach((x) => x.setAttribute(attr, String(x === b)));
+    });
+  });
+</script>
+</body>
+</html>
