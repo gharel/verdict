@@ -531,3 +531,13 @@ body:has(.popup) {
   display: block;
   color: var(--muted-foreground);
 }
+
+/* ---------- Ajout d'un site (options) ---------- */
+.ajout-site {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.ajout-site .etat:empty {
+  display: none;
+}

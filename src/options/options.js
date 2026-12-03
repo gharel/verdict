@@ -3,7 +3,7 @@ import '../content/detection.js'; // fonctions pures de __verdict (cleSite, site
 import { chargerTextes, t, traduirePage } from '../shared/i18n.js';
 import { validerSeuils } from '../shared/notes.js';
 import { lireReglages } from '../shared/reglages.js';
-import { TOUS_LES_SITES, motifOrigine } from '../shared/pastilles.js';
+import { TOUS_LES_SITES, motifOrigine, origineDepuisSaisie } from '../shared/pastilles.js';
 
 /** @param {string} id */
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -188,6 +188,32 @@ async function afficherSites() {
 
 async function preparerSites() {
   await afficherSites();
+  const formulaire = /** @type {HTMLFormElement} */ ($('ajout-site'));
+  const champ = /** @type {HTMLInputElement} */ ($('site-saisi'));
+  const etat = $('etat-site');
+  formulaire.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const origine = origineDepuisSaisie(champ.value);
+    champ.setAttribute('aria-invalid', String(!origine));
+    etat.classList.toggle('etat--erreur', !origine);
+    if (!origine) {
+      etat.textContent = t('siteInvalide');
+      return;
+    }
+    // La demande d'autorisation suit le clic sans rien attendre d'autre.
+    const accorde = await chrome.permissions.request({ origins: [motifOrigine(origine)] }).catch(() => false);
+    if (!accorde) {
+      etat.classList.add('etat--erreur');
+      etat.textContent = t('autorisationRefuseeSite');
+      return;
+    }
+    const { sites = {} } = await chrome.storage.local.get('sites');
+    sites[origine] = 'pastilles';
+    await chrome.storage.local.set({ sites });
+    await envoyer({ type: 'synchroniser' });
+    champ.value = '';
+    etat.textContent = t('siteAjoute', new URL(origine).hostname.replace(/^www\./, ''));
+  });
   const { tousLesSites } = await lireReglages(chrome.storage.local);
   const interrupteur = /** @type {HTMLInputElement} */ ($('tous-les-sites'));
   interrupteur.checked = tousLesSites && (await chrome.permissions.contains({ origins: [...TOUS_LES_SITES] }));

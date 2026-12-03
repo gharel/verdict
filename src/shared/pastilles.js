@@ -41,3 +41,24 @@ export function autresDomaines(sites, origine, cleSite) {
     .filter(([o, m]) => m === 'pastilles' && o !== origine && cleSite(new URL(o).hostname) === cle)
     .map(([o]) => o);
 }
+
+/**
+ * Origine d'un site saisi dans les options : « flemmix.co », « www.allocine.fr/film » ou une adresse complète.
+ * Null si la saisie n'est pas un site web.
+ * @param {string} saisie
+ * @returns {string | null}
+ */
+export function origineDepuisSaisie(saisie) {
+  const brut = String(saisie ?? '').trim();
+  if (!brut || /\s/.test(brut)) return null;
+  const avecSchema = /^[a-z][a-z0-9+.-]*:\/\//i.test(brut) ? brut : `https://${brut}`;
+  try {
+    const u = new URL(avecSchema);
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
+    // Un nom de domaine avec au moins un point, ou localhost.
+    if (u.hostname !== 'localhost' && !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(u.hostname)) return null;
+    return u.origin;
+  } catch {
+    return null;
+  }
+}

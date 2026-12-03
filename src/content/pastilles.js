@@ -71,11 +71,13 @@
     .orange { background: oklch(0.76 0.15 62); color: oklch(0.2 0 0); }
     .jaune { background: oklch(0.88 0.16 96); color: oklch(0.2 0 0); }
     .vert { background: oklch(0.52 0.13 150); color: #fff; }
+    .gris { background: #e5e5e5; color: #404040; box-shadow: inset 0 0 0 1px #a3a3a3, 0 1px 4px rgb(0 0 0 / 0.25); }
     .bulle { display: none; position: absolute; top: calc(100% + 6px); right: 0; width: 230px; padding: 12px; border-radius: 10px; box-sizing: border-box;
       background: #fff; color: #0a0a0a; border: 1px solid #e5e5e5; box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.2);
       font: 400 12px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; text-align: left; white-space: normal; }
     :host(:hover) .bulle, :host(:focus-within) .bulle { display: grid; gap: 8px; }
     .titre { margin: 0; font-size: 13px; font-weight: 600; }
+    .aide { margin: 0; font-size: 12px; line-height: 1.4; }
     dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; }
     dt { color: #737373; } dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
     a { color: inherit; font-weight: 500; }
@@ -96,20 +98,23 @@
     const ombre = hote.attachShadow({ mode: 'closed' });
     const style = document.createElement('style');
     style.textContent = STYLE;
-    const c = couleur(film.note);
-    const libelle = t(film.source === 'tmdb' ? 'noteTmdb' : 'noteImdb', ecrire(film.note));
+    // Gris : film à confirmer (plusieurs candidats) ou sans note ; le chiffre n'est jamais inventé.
+    const incertain = film.incertain === true;
+    const sansNote = film.note == null;
+    const c = sansNote ? 'gris' : couleur(film.note);
+    const libelle = incertain ? t('pastilleIncertaine', f.titre) : sansNote ? t('sansNote') : t(film.source === 'tmdb' ? 'noteTmdb' : 'noteImdb', ecrire(film.note));
     const note = document.createElement('span');
     note.className = `note ${c}`;
     note.tabIndex = 0;
     note.setAttribute('role', 'img');
     note.setAttribute('aria-label', libelle);
-    note.textContent = ecrire(film.note);
+    note.textContent = incertain ? '?' : sansNote ? '–' : ecrire(film.note);
 
     const bulle = document.createElement('div');
     bulle.className = 'bulle';
     const titre = document.createElement('p');
     titre.className = 'titre';
-    titre.textContent = film.type === 'serie' ? f.titre : film.annee ? `${f.titre} (${film.annee})` : f.titre;
+    titre.textContent = film.type === 'serie' || incertain ? f.titre : film.annee ? `${f.titre} (${film.annee})` : f.titre;
     const dl = document.createElement('dl');
     const ligne = (nom, valeur) => {
       if (valeur === null || valeur === undefined || valeur === '') return;
@@ -119,11 +124,14 @@
       dd.textContent = valeur;
       dl.append(dt, dd);
     };
-    if (film.type === 'serie') {
+    const aide = document.createElement('p');
+    aide.className = 'aide';
+    aide.textContent = t('aConfirmerAide');
+    if (!incertain && film.type === 'serie') {
       const n = film.saisons;
       ligne(t('serie'), [periode(film), n ? (n === 1 ? t('uneSaison') : t('nSaisons', String(n))) : ''].filter(Boolean).join(' · '));
     }
-    ligne(film.source === 'tmdb' ? 'TMDB' : 'IMDb', film.votes ? `${ecrire(film.note)} · ${t('votes', film.votes.toLocaleString('fr-FR'))}` : ecrire(film.note));
+    if (!incertain) ligne(film.source === 'tmdb' ? 'TMDB' : 'IMDb', sansNote ? t('sansNote') : film.votes ? `${ecrire(film.note)} · ${t('votes', film.votes.toLocaleString('fr-FR'))}` : ecrire(film.note));
     ligne('Rotten Tomatoes', film.rottenTomatoes != null ? `${film.rottenTomatoes}${String.fromCharCode(0x202f)}%` : null);
     ligne('Metacritic', film.metacritic != null ? String(film.metacritic) : null);
     if (saison?.note != null) ligne(t('saisonN', String(saison.saison)), `${ecrire(saison.note)} · ${t('episodesNotes', String(saison.episodes))}`);
@@ -132,7 +140,8 @@
     lien.target = '_blank';
     lien.rel = 'noopener noreferrer';
     lien.textContent = t(film.source === 'tmdb' && !film.imdbId ? 'voirTmdb' : 'voirImdb');
-    bulle.append(titre, dl, lien);
+    if (incertain) bulle.append(titre, aide);
+    else bulle.append(titre, dl, lien);
     ombre.append(style, note, bulle);
 
     // Après le titre ; au coin de l'affiche seulement si son conteneur est déjà positionné.
@@ -147,7 +156,7 @@
     } else return;
     hotes.push(hote);
 
-    if (reglages.attenuer.actif && arrondir(film.note) < reglages.attenuer.sous) {
+    if (reglages.attenuer.actif && !sansNote && arrondir(film.note) < reglages.attenuer.sous) {
       const cible = /** @type {HTMLElement | null} */ (f.carte ?? f.ancre);
       if (cible instanceof HTMLElement) {
         attenues.push({ el: cible, opacity: cible.style.opacity, filter: cible.style.filter });
@@ -169,8 +178,9 @@
     const cle = `${f.imdbId ?? ''}|${f.titre.toLowerCase()}|${f.annee ?? ''}|${f.type ?? ''}|${f.saison ?? ''}`;
     if (!recherches.has(cle)) recherches.set(cle, envoyer({ type: 'chercher', demande: demande(f) }));
     const r = await recherches.get(cle);
-    if (!actif || r?.etat !== 'trouve' || r.film.note === null) return;
-    poser(el, f, r.film, r.saison);
+    if (!actif || !r) return;
+    if (r.etat === 'trouve') poser(el, f, r.film, r.saison);
+    else if (r.etat === 'incertain') poser(el, f, { incertain: true, note: null }, null);
   }
 
   const observateur =

@@ -290,17 +290,48 @@
   /** @param {Element | null | undefined} el @param {string} nom */
   const attribut = (el, nom) => texte(el?.getAttribute(nom) ?? '');
 
-  // Modèle DLE (Flemmix, Wiflix) : cartes .mov avec un lien « Titre (année) », colonne latérale.
-  const dle = (doc) => [
-    ...tous(doc, '.mov a.mov-t, a.mov-t').map((a) => {
-      const ta = titreAnnee(contenu(a));
-      return { titre: ta?.titre ?? contenu(a), annee: ta?.annee, ancre: a, carte: a.closest('.mov')?.querySelector('.mov-i, .img-box') ?? null };
-    }),
-    ...tous(doc, '.mov-side-title').map((el) => {
-      const ta = titreAnnee(contenu(el));
-      return { titre: ta?.titre ?? contenu(el), annee: ta?.annee, ancre: el, carte: null };
-    }),
-  ];
+  // Modèle DLE (Flemmix, Wiflix), relevé le 3 décembre 2026 : cartes .mov (titre sans année, année dans
+  // « Date de sortie » de la fiche masquée .movie-lines), carrousel (.item : titre complet dans l'alt de
+  // l'image, titre original en .title0), colonne latérale (.mov-side-title).
+  const dle = (doc) => {
+    const site = nomSite(doc.location?.hostname ?? '');
+    const sansSite = (t) => (site ? t.replace(new RegExp(`\\s+${site.replace(/[^a-z0-9]/gi, '\\$&')}\\s*$`, 'i'), '') : t).trim();
+    /** @param {Element} carte */
+    const anneeDeCarte = (carte) => {
+      const ligne = tous(carte, '.movie-lines li').find((li) => /sortie/i.test(contenu(li.querySelector('.ml-label'))));
+      return anneeDe(contenu(ligne?.querySelector('.ml-desc')));
+    };
+    return [
+      ...tous(doc, '.mov a.mov-t, a.mov-t').map((a) => {
+        const carte = a.closest('.mov');
+        const ta = titreAnnee(contenu(a));
+        return {
+          titre: ta?.titre ?? contenu(a),
+          annee: ta?.annee ?? (carte ? anneeDeCarte(carte) : undefined),
+          ancre: a,
+          carte: carte?.querySelector('.mov-i, .img-box') ?? null,
+        };
+      }),
+      ...tous(doc, '.owl-carousel .item a, .caroustyle .item a, .relatedcarrou .item a').map((a) => {
+        const visible = a.querySelector('.title1');
+        // L'alt n'est pas tronqué, contrairement au titre affiché.
+        const complet = sansSite(attribut(a.querySelector('img'), 'alt')) || contenu(visible);
+        const ta = titreAnnee(complet);
+        const original = contenu(a.querySelector('.title0'));
+        return {
+          titre: ta?.titre ?? complet,
+          annee: ta?.annee,
+          titreOriginal: original && original !== (ta?.titre ?? complet) ? original : undefined,
+          ancre: visible ?? a,
+          carte: null,
+        };
+      }),
+      ...tous(doc, '.mov-side-title').map((el) => {
+        const ta = titreAnnee(contenu(el));
+        return { titre: ta?.titre ?? contenu(el), annee: ta?.annee, ancre: el, carte: null };
+      }),
+    ];
+  };
   SITES.flemmix = dle;
   SITES.wiflix = dle;
 

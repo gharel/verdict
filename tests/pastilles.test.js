@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../src/content/detection.js';
 import { validerSeuils, lireNombre } from '../src/shared/notes.js';
 import { REGLAGES_DEFAUT, lireReglages } from '../src/shared/reglages.js';
-import { autresDomaines, scriptsPastilles } from '../src/shared/pastilles.js';
+import { autresDomaines, origineDepuisSaisie, scriptsPastilles } from '../src/shared/pastilles.js';
 import { stockageFactice } from './stockage-factice.js';
 
 const code = readFileSync(join(process.cwd(), 'src', 'content', 'pastilles.js'), 'utf8');
@@ -66,6 +66,20 @@ describe('enregistrement du script de pastilles', () => {
   });
 });
 
+describe('site saisi dans les options', () => {
+  it.each([
+    ['flemmix.co', 'https://flemmix.co'],
+    [' www.allocine.fr/film/aucinema/ ', 'https://www.allocine.fr'],
+    ['https://wiflix-pro.net/serie/x.html', 'https://wiflix-pro.net'],
+    ['http://localhost:5173/page', 'http://localhost:5173'],
+    ['flemmix', null],
+    ['ftp://flemmix.co', null],
+    ['chrome://extensions', null],
+    ['flem mix.co', null],
+    ['', null],
+  ])('%j', (saisie, attendu) => expect(origineDepuisSaisie(saisie)).toBe(attendu));
+});
+
 describe('pastilles sur la page', () => {
   /** @type {Record<string, any>} */
   const reponses = {
@@ -94,11 +108,12 @@ describe('pastilles sur la page', () => {
   }
   afterEach(() => globalThis.__verdictPastilles?.arreter());
 
-  it('pose une pastille par film trouvé, rien pour un film incertain ou introuvable', async () => {
+  it('pose une pastille par film trouvé, grise pour un film à confirmer, rien pour un introuvable', async () => {
     demarrer();
     await attendre();
     const hotes = document.querySelectorAll('[data-verdict]');
-    expect(hotes).toHaveLength(2);
+    expect(hotes).toHaveLength(3);
+    expect(hotes[2].previousElementSibling?.textContent).toBe('Les Visiteurs (1993)');
     expect(hotes[0].previousElementSibling?.textContent).toBe('Inception (2010)');
     expect(document.querySelector('[data-verdict]')).not.toBeNull();
     expect(envoyes.filter((m) => m.type === 'chercher').map((m) => Object.keys(m.demande).sort())).toEqual(
@@ -131,7 +146,7 @@ describe('pastilles sur la page', () => {
     await vi.advanceTimersByTimeAsync(1000);
     // Inception est déjà en mémoire : seule la nouvelle recherche part.
     expect(envoyes.slice(avant).map((m) => m.demande?.titre)).toEqual(['Le Parrain']);
-    expect(document.querySelectorAll('[data-verdict]')).toHaveLength(3);
+    expect(document.querySelectorAll('[data-verdict]')).toHaveLength(4);
     vi.useRealTimers();
   });
 

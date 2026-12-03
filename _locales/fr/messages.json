@@ -6,10 +6,10 @@
     "message": "La note IMDb des films de la page, en liste ou en pastille colorée."
   },
   "titreAction": {
-    "message": "Verdict : notes des films de la page"
+    "message": "Verdict \u0001 notes des films de la page"
   },
   "menuChercher": {
-    "message": "Chercher la note de « %s »"
+    "message": "Chercher la note de « %s »"
   },
   "options": {
     "message": "Options"
@@ -65,7 +65,7 @@
     }
   },
   "aConfirmer": {
-    "message": "À confirmer : lequel est-ce ?"
+    "message": "À confirmer \u0001 lequel est-ce \u0001"
   },
   "choisirCandidat": {
     "message": "Choisir $TITRE$",
@@ -106,7 +106,7 @@
     }
   },
   "quotaPied": {
-    "message": "OMDb : $N$ / $L$ aujourd’hui",
+    "message": "OMDb \u0001 $N$ / $L$ aujourd’hui",
     "placeholders": {
       "n": {
         "content": "$1"
@@ -132,31 +132,31 @@
     "message": "Aucun film sur cette page"
   },
   "aucunFilmTexte": {
-    "message": "Verdict lit les fiches de films, les titres suivis de leur année et les affiches. Sinon : sélectionnez un titre, puis clic droit, « Chercher la note »."
+    "message": "Verdict lit les fiches de films, les titres suivis de leur année et les affiches. Sinon \u0001 sélectionnez un titre, puis clic droit, « Chercher la note »."
   },
   "pageInterditeTitre": {
     "message": "Verdict ne peut pas lire cette page"
   },
   "pageInterditeTexte": {
-    "message": "Les pages du navigateur, la boutique d’extensions et les PDF sont fermés aux extensions. Sélectionnez un titre ailleurs, puis clic droit, « Chercher la note »."
+    "message": "Les pages du navigateur, la boutique d’extensions et les PDF sont fermés aux extensions. Sélectionnez un titre ailleurs, puis clic droit, « Chercher la note »."
   },
   "erreur_quota": {
-    "message": "Quota OMDb du jour atteint : les notes déjà connues restent affichées, les autres reviendront demain."
+    "message": "Quota OMDb du jour atteint \u0001 les notes déjà connues restent affichées, les autres reviendront demain."
   },
   "erreur_quota_tmdb": {
-    "message": "TMDB demande de ralentir : réessayez dans quelques secondes."
+    "message": "TMDB demande de ralentir \u0001 réessayez dans quelques secondes."
   },
   "erreur_reseau": {
     "message": "Pas de réponse des services de notes. Vérifiez la connexion, puis rouvrez Verdict."
   },
   "erreur_cle_omdb": {
-    "message": "Clé OMDb refusée : vérifiez-la dans les options."
+    "message": "Clé OMDb refusée \u0001 vérifiez-la dans les options."
   },
   "erreur_cle_tmdb": {
-    "message": "Clé TMDB refusée : vérifiez-la dans les options."
+    "message": "Clé TMDB refusée \u0001 vérifiez-la dans les options."
   },
   "erreur_sans_cle": {
-    "message": "Aucune clé : ajoutez-en une dans les options."
+    "message": "Aucune clé \u0001 ajoutez-en une dans les options."
   },
   "erreur_inconnu": {
     "message": "Erreur inattendue. Rouvrez Verdict pour réessayer."
@@ -180,7 +180,7 @@
     "message": "Clé TMDB"
   },
   "cleTmdbAide": {
-    "message": "Retrouve les titres français (« Le Parrain » → The Godfather). Clé d’API ou jeton d’accès en lecture."
+    "message": "Retrouve les titres français (« Le Parrain » → The Godfather). Clé d’API ou jeton d’accès en lecture."
   },
   "obtenirCleOmdb": {
     "message": "Obtenir une clé OMDb"
@@ -201,10 +201,10 @@
     "message": "Valide"
   },
   "cleOmdbRefusee": {
-    "message": "Clé refusée par OMDb : vérifiez qu’elle est activée par le lien reçu par e-mail."
+    "message": "Clé refusée par OMDb \u0001 vérifiez qu’elle est activée par le lien reçu par e-mail."
   },
   "cleTmdbRefusee": {
-    "message": "Clé refusée par TMDB : copiez la « clé d’API » ou le « jeton d’accès en lecture » de votre compte."
+    "message": "Clé refusée par TMDB \u0001 copiez la « clé d’API » ou le « jeton d’accès en lecture » de votre compte."
   },
   "cleEnregistree": {
     "message": "Enregistrée"
@@ -267,7 +267,7 @@
     "message": "Pastilles"
   },
   "reperer": {
-    "message": "Repérer « $TITRE$ » sur la page",
+    "message": "Repérer « $TITRE$ » sur la page",
     "placeholders": {
       "titre": {
         "content": "$1"
@@ -286,7 +286,7 @@
     "message": "1 titre de la page non reconnu"
   },
   "nouveauDomaine": {
-    "message": "Les pastilles sont activées sur $DOMAINE$. Les activer aussi sur ce domaine ?",
+    "message": "Les pastilles sont activées sur $DOMAINE$. Les activer aussi sur ce domaine \u0001",
     "placeholders": {
       "domaine": {
         "content": "$1"
@@ -297,13 +297,13 @@
     "message": "Activer sur ce domaine"
   },
   "proposerPastilles": {
-    "message": "Afficher les notes directement sur ce site ?"
+    "message": "Afficher les notes directement sur ce site \u0001"
   },
   "activerPastilles": {
     "message": "Activer les pastilles"
   },
   "autorisationRefusee": {
-    "message": "Autorisation refusée : le mode liste reste actif sur ce site."
+    "message": "Autorisation refusée \u0001 le mode liste reste actif sur ce site."
   },
   "voirImdb": {
     "message": "Voir sur IMDb"
@@ -318,7 +318,7 @@
     "message": "Mode par défaut"
   },
   "modeDefautAide": {
-    "message": "Avec « Pastilles », le popup propose de les activer sur chaque nouveau site, en un clic."
+    "message": "Avec « Pastilles », le popup propose de les activer sur chaque nouveau site, en un clic."
   },
   "attenuer": {
     "message": "Atténuer les films mal notés"
@@ -348,16 +348,16 @@
     "message": "Vert à partir de"
   },
   "seuilsInvalides": {
-    "message": "Trois nombres de 0 à 10, croissants : orange, puis jaune, puis vert."
+    "message": "Trois nombres de 0 à 10, croissants \u0001 orange, puis jaune, puis vert."
   },
   "sitesTitre": {
     "message": "Sites en mode pastilles"
   },
   "sitesDescription": {
-    "message": "Verdict ne lit une page qu’au clic sur son icône, sauf sur ces sites, où vous l’avez autorisé à poser les pastilles."
+    "message": "Verdict pose les pastilles sur ces sites seulement. Ajoutez-en un ici, ou depuis le popup sur le site, onglet « Pastilles sur la page »."
   },
   "aucunSite": {
-    "message": "Aucun site pour l’instant : activez les pastilles depuis le popup, sur le site voulu."
+    "message": "Aucun site autorisé pour l’instant."
   },
   "retirer": {
     "message": "Retirer"
@@ -383,13 +383,13 @@
     "message": "Pastilles sur tous les sites"
   },
   "tousLesSitesAide": {
-    "message": "Une seule autorisation, plus large : lire toutes les pages visitées. Un site passé en « Liste » depuis le popup en est exclu."
+    "message": "Une seule autorisation, plus large \u0001 lire toutes les pages visitées. Un site passé en « Liste » depuis le popup en est exclu."
   },
   "pastillesCetteVisite": {
-    "message": "Pastilles affichées pour cette visite seulement : acceptez l’accès au site pour les retrouver aux prochaines visites."
+    "message": "Pastilles affichées pour cette visite seulement \u0001 acceptez l’accès au site pour les retrouver aux prochaines visites."
   },
   "nonReconnusAide": {
-    "message": "Textes pris pour des titres, mais absents de TMDB et d’OMDb. Pour en chercher un autrement : sélectionnez-le sur la page, clic droit, « Chercher la note »."
+    "message": "Textes pris pour des titres, mais absents de TMDB et d’OMDb. Pour en chercher un autrement \u0001 sélectionnez-le sur la page, clic droit, « Chercher la note »."
   },
   "serie": {
     "message": "Série"
@@ -456,7 +456,7 @@
     }
   },
   "noteSaisonImdb": {
-    "message": "Saison $N$ : note IMDb moyenne des épisodes $NOTE$",
+    "message": "Saison $N$ \u0001 note IMDb moyenne des épisodes $NOTE$",
     "placeholders": {
       "n": {
         "content": "$1"
@@ -467,7 +467,7 @@
     }
   },
   "noteSaisonTmdb": {
-    "message": "Saison $N$ : note TMDB $NOTE$",
+    "message": "Saison $N$ \u0001 note TMDB $NOTE$",
     "placeholders": {
       "n": {
         "content": "$1"
@@ -476,5 +476,42 @@
         "content": "$2"
       }
     }
+  },
+  "ajouterSite": {
+    "message": "Ajouter un site"
+  },
+  "siteExemple": {
+    "message": "flemmix.co"
+  },
+  "autoriser": {
+    "message": "Autoriser"
+  },
+  "ajouterSiteAide": {
+    "message": "Adresse du site, sans le reste du lien. Brave demande alors l’accès à ce site \u0001 acceptez pour que les pastilles s’y affichent."
+  },
+  "siteInvalide": {
+    "message": "Adresse non reconnue \u0001 saisissez par exemple flemmix.co."
+  },
+  "autorisationRefuseeSite": {
+    "message": "Accès refusé \u0001 le site n’a pas été ajouté."
+  },
+  "siteAjoute": {
+    "message": "$SITE$ ajouté \u0001 rechargez ses pages pour voir les pastilles.",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "pastilleIncertaine": {
+    "message": "« $TITRE$ » \u0001 à confirmer",
+    "placeholders": {
+      "titre": {
+        "content": "$1"
+      }
+    }
+  },
+  "aConfirmerAide": {
+    "message": "Plusieurs titres correspondent. Ouvrez Verdict pour choisir le bon \u0001 sa note s’affichera ensuite ici."
   }
 }

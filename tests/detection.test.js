@@ -137,3 +137,14 @@ describe('popup', () => {
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
   });
 });
+
+describe('Flemmix, structure réelle (0.5)', () => {
+  it('année des cartes dans « Date de sortie », titre complet du carrousel dans l’alt, titre original', () => {
+    const films = v.detecter(charger('flemmix-reel.html', 'https://flemmix.co/film-en-streaming/'));
+    const parTitre = Object.fromEntries(films.map((f) => [f.titre, f]));
+    expect(parTitre['L\'Odyssée']).toMatchObject({ annee: 2026, type: 'film' });
+    expect(parTitre['L\'Odyssée'].titreOriginal).toBe('The Odyssey');
+    expect(parTitre['Street Fighter']).toMatchObject({ annee: 2026, type: 'film' });
+    expect(films.every((f) => !/flemmix/i.test(f.titre))).toBe(true);
+  });
+});

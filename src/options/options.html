@@ -96,6 +96,15 @@
       <h2 class="ui-card__title" id="titre-sites" data-i18n="sitesTitre"></h2>
       <p class="ui-card__description" data-i18n="sitesDescription"></p>
     </div>
+    <form class="ajout-site" id="ajout-site" novalidate>
+      <label class="ui-label" for="site-saisi" data-i18n="ajouterSite"></label>
+      <div class="cle">
+        <input class="ui-input" id="site-saisi" type="text" inputmode="url" autocomplete="off" spellcheck="false" data-i18n-placeholder="siteExemple" aria-describedby="aide-site etat-site">
+        <button class="ui-btn" type="submit" data-i18n="autoriser"></button>
+      </div>
+      <p class="ui-field__description" id="aide-site" data-i18n="ajouterSiteAide"></p>
+      <p class="etat" id="etat-site" role="status"></p>
+    </form>
     <ul class="sites" id="sites"></ul>
     <p class="petit" id="aucun-site" data-i18n="aucunSite" hidden></p>
     <div class="ligne">
