@@ -55,18 +55,41 @@ export function clientTmdb(cle, fetchFn) {
       if (!type) throw new ErreurVerdict('cle-tmdb');
       await lire('/configuration');
     },
-    /** @param {string} titre */
-    async chercher(titre) {
-      const r = await lire('/search/movie', { query: titre, language: 'fr-FR', include_adult: 'false' });
-      return r?.results ?? [];
+    /**
+     * Résultats marqués de leur type (media_type « movie » ou « tv »).
+     * @param {string} titre
+     * @param {'film' | 'serie' | 'inconnu'} [type]
+     */
+    async chercher(titre, type = 'film') {
+      const chemin = type === 'serie' ? '/search/tv' : type === 'inconnu' ? '/search/multi' : '/search/movie';
+      const r = await lire(chemin, { query: titre, language: 'fr-FR', include_adult: 'false' });
+      const media = type === 'serie' ? 'tv' : 'movie';
+      return (r?.results ?? [])
+        .map((/** @type {any} */ m) => ({ ...m, media_type: m.media_type ?? media }))
+        .filter((/** @type {any} */ m) => m.media_type === 'movie' || m.media_type === 'tv');
     },
-    /** @param {number} id */
-    details: (id) => lire(`/movie/${id}`, { language: 'fr-FR' }),
+    /**
+     * @param {number} id
+     * @param {'film' | 'serie'} [type]
+     */
+    async details(id, type = 'film') {
+      if (type === 'serie') {
+        const d = await lire(`/tv/${id}`, { language: 'fr-FR', append_to_response: 'external_ids' });
+        return d && { ...d, media_type: 'tv', imdb_id: d.external_ids?.imdb_id ?? null };
+      }
+      const d = await lire(`/movie/${id}`, { language: 'fr-FR' });
+      return d && { ...d, media_type: 'movie' };
+    },
     /** @param {string} imdbId */
     async trouverImdb(imdbId) {
       const r = await lire(`/find/${imdbId}`, { external_source: 'imdb_id', language: 'fr-FR' });
-      return r?.movie_results?.[0] ?? null;
+      const film = r?.movie_results?.[0];
+      if (film) return { ...film, media_type: 'movie' };
+      const serie = r?.tv_results?.[0];
+      return serie ? { ...serie, media_type: 'tv' } : null;
     },
+    /** @param {number} id @param {number} numero */
+    saison: (id, numero) => lire(`/tv/${id}/season/${numero}`, { language: 'fr-FR' }),
   };
 }
 
@@ -112,15 +135,21 @@ export function clientOmdb(cle, fetchFn, quota) {
     /**
      * @param {string} titre
      * @param {number} [annee]
+     * @param {'film' | 'serie' | 'inconnu'} [type]
      */
-    async chercher(titre, annee) {
-      const r = await lire({ s: titre, type: 'movie' });
-      if (r?.Search?.length) return r.Search;
-      if (!annee) return [];
-      const seul = await lire({ t: titre, y: annee, type: 'movie' });
-      return seul ? [seul] : [];
+    async chercher(titre, annee, type = 'film') {
+      const t = type === 'serie' ? 'series' : type === 'film' ? 'movie' : undefined;
+      const r = await lire({ s: titre, type: t });
+      const utiles = (r?.Search ?? []).filter((/** @type {any} */ m) => m.Type === 'movie' || m.Type === 'series');
+      if (utiles.length) return utiles;
+      // Année d'une saison : sans intérêt pour retrouver la série par « t= ».
+      if (!annee || type === 'serie') return [];
+      const seul = await lire({ t: titre, y: annee, type: t });
+      return seul && (seul.Type === 'movie' || seul.Type === 'series') ? [seul] : [];
     },
     /** @param {string} imdbId */
     parId: (imdbId) => lire({ i: imdbId }),
+    /** Épisodes d'une saison avec leur note IMDb. @param {string} imdbId @param {number} numero */
+    saison: (imdbId, numero) => lire({ i: imdbId, Season: numero }),
   };
 }

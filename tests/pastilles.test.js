@@ -102,7 +102,7 @@ describe('pastilles sur la page', () => {
     expect(hotes[0].previousElementSibling?.textContent).toBe('Inception (2010)');
     expect(document.querySelector('[data-verdict]')).not.toBeNull();
     expect(envoyes.filter((m) => m.type === 'chercher').map((m) => Object.keys(m.demande).sort())).toEqual(
-      Array(4).fill(['annee', 'autresTitres', 'imdbId', 'titre', 'titreOriginal']),
+      Array(4).fill(['annee', 'autresTitres', 'imdbId', 'saison', 'titre', 'titreOriginal', 'type']),
     );
   });
 

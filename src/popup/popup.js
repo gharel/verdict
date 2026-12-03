@@ -12,7 +12,7 @@ const ESPACE_FINE = String.fromCharCode(0x202f);
 /** Sources de la détection générique : leurs titres introuvables sont résumés, pas listés. */
 const GENERIQUES = new Set(['titre', 'affiche']);
 
-/** @typedef {{ id: number, demande: any, resultat: any | null }} Ligne */
+/** @typedef {{ id: number, demande: any, resultat: any | null, saisonsOuvertes?: boolean, saisons?: any[] | 'chargement', erreurSaisons?: string | null }} Ligne */
 const etat = {
   /** @type {Ligne[]} */ lignes: [],
   filtre: 0,
@@ -94,11 +94,29 @@ function rang(ligne) {
   return [4, 0];
 }
 
+/**
+ * Période d'une série : « 2005–2013 », « depuis 2022 » ou « 2021 ».
+ * @param {any} f
+ */
+function periode(f) {
+  if (!f.annee) return null;
+  if (f.anneeFin && f.anneeFin !== f.annee) return `${f.annee}–${f.anneeFin}`;
+  if (f.enCours) return t('depuisAnnee', String(f.annee));
+  return String(f.annee);
+}
+
+/** @param {number | null | undefined} n */
+const nombreSaisons = (n) => (!n ? null : n === 1 ? t('uneSaison') : t('nSaisons', String(n)));
+
 /** @param {Ligne} ligne */
 function meta(ligne) {
   const r = ligne.resultat;
-  const annee = (r?.etat === 'trouve' && r.film.annee) || ligne.demande.annee;
-  const morceaux = [annee ? String(annee) : null];
+  const film = r?.etat === 'trouve' ? r.film : null;
+  const serie = film ? film.type === 'serie' : ligne.demande.type === 'serie';
+  const annee = (film && film.annee) || ligne.demande.annee;
+  const morceaux = serie
+    ? [t('serie'), film ? periode(film) : annee ? String(annee) : null, film ? nombreSaisons(film.saisons) : null]
+    : [annee ? String(annee) : null];
   if (!r) morceaux.push(t('recherche'));
   else if (r.etat === 'trouve') {
     const f = r.film;
@@ -119,6 +137,64 @@ function pastille(ligne) {
   const couleur = couleurNote(note, etat.seuils);
   const libelle = note === null ? t('sansNote') : t(r.film.source === 'tmdb' ? 'noteTmdb' : 'noteImdb', formaterNote(note));
   return creer('span', { class: `note note--${couleur}`, 'aria-label': libelle, title: libelle, texte: formaterNote(note) });
+}
+
+/**
+ * Petite pastille de note (saisons).
+ * @param {number | null} note
+ * @param {string} libelle
+ */
+function pastilleSaison(note, libelle) {
+  return creer('span', { class: `note note--petite note--${couleurNote(note, etat.seuils)}`, 'aria-label': libelle, title: libelle, texte: formaterNote(note) });
+}
+
+/** @param {any} s Note de saison */
+function ligneSaison(s) {
+  const nom = t('saisonN', String(s.saison));
+  const libelle = t(s.source === 'tmdb' ? 'noteSaisonTmdb' : 'noteSaisonImdb', String(s.saison), formaterNote(s.note));
+  const detail = [t('episodesNotes', String(s.episodes)), s.enCours ? t('saisonEnCours') : null].filter(Boolean).join(' · ');
+  return creer('li', {}, [creer('span', { class: 'saisons__nom', texte: nom }), creer('span', { class: 'saisons__detail', texte: detail }), pastilleSaison(s.note, libelle)]);
+}
+
+/** Déplie ou replie les notes de toutes les saisons ; chargées au premier dépliage. @param {Ligne} ligne */
+async function basculerSaisons(ligne) {
+  ligne.saisonsOuvertes = !ligne.saisonsOuvertes;
+  rendre();
+  if (!ligne.saisonsOuvertes || ligne.saisons) return;
+  const r = /** @type {any} */ (ligne.resultat);
+  ligne.saisons = 'chargement';
+  rendre();
+  const reponse = await envoyer({ type: 'saisons', serie: { imdbId: r.film.imdbId, tmdbId: r.film.tmdbId, saisons: r.film.saisons } });
+  ligne.saisons = reponse?.saisons ?? [];
+  ligne.erreurSaisons = reponse?.etat === 'erreur' ? messageErreur(reponse.motif) : null;
+  rendre();
+}
+
+/** @param {Ligne} ligne */
+function blocSaisons(ligne) {
+  const r = /** @type {any} */ (ligne.resultat);
+  const enfants = [];
+  if (r.saison) {
+    const s = r.saison;
+    const libelle = t(s.source === 'tmdb' ? 'noteSaisonTmdb' : 'noteSaisonImdb', String(s.saison), formaterNote(s.note));
+    enfants.push(creer('p', { class: 'film__saison' }, [creer('span', { texte: t('saisonVue', String(s.saison)) }), pastilleSaison(s.note, libelle)]));
+  }
+  if (r.film.saisons > 1 || (r.film.saisons === 1 && !r.saison)) {
+    const id = `saisons-${ligne.id}`;
+    enfants.push(
+      creer('button', { class: 'ui-btn ui-btn--ghost ui-btn--sm film__bouton-saisons', type: 'button', 'aria-expanded': String(Boolean(ligne.saisonsOuvertes)), 'aria-controls': id, onclick: () => basculerSaisons(ligne) }, [
+        creer('span', { texte: t(ligne.saisonsOuvertes ? 'masquerSaisons' : 'notesParSaison') }),
+      ]),
+    );
+    if (ligne.saisonsOuvertes) {
+      let contenu;
+      if (ligne.saisons === 'chargement' || !ligne.saisons) contenu = [creer('li', { class: 'saisons__etat', texte: t('chargementSaisons') })];
+      else if (!ligne.saisons.length) contenu = [creer('li', { class: 'saisons__etat', texte: ligne.erreurSaisons ?? t('aucuneSaison') })];
+      else contenu = ligne.saisons.map(ligneSaison);
+      enfants.push(creer('ul', { class: 'saisons', id, 'aria-live': 'polite' }, contenu));
+    }
+  }
+  return enfants.length ? creer('div', { class: 'film__series' }, enfants) : null;
 }
 
 /** @param {number} index */
@@ -155,9 +231,17 @@ function ligneFilm(ligne) {
 
   const enfants = [affiche, creer('div', { class: 'film__texte' }, [creer('p', { class: 'film__titre' }, [titre]), creer('p', { class: 'film__meta', texte: meta(ligne) })]), actions];
 
+  if (r?.etat === 'trouve' && r.film.type === 'serie') {
+    const bloc = blocSaisons(ligne);
+    if (bloc) enfants.push(bloc);
+  }
+
   if (r?.etat === 'incertain') {
+    // Film et série mêlés : le type est écrit dans chaque choix.
+    const melange = r.candidats.some((/** @type {any} */ c) => c.type === 'serie');
     const choix = r.candidats.map((/** @type {any} */ c) => {
-      const nom = c.annee ? `${c.titre} (${c.annee})` : c.titre;
+      const base = c.annee ? `${c.titre} (${c.annee})` : c.titre;
+      const nom = melange ? `${base} · ${t(c.type === 'serie' ? 'serie' : 'film')}` : base;
       return creer('li', {}, [
         creer('button', { class: 'ui-btn ui-btn--outline ui-btn--sm', type: 'button', 'aria-label': t('choisirCandidat', nom), onclick: () => retenir(ligne, c) }, [creer('span', { texte: nom })]),
       ]);
@@ -168,7 +252,8 @@ function ligneFilm(ligne) {
 }
 
 function rendre() {
-  const affichables = etat.lignes.filter((l) => !nonReconnue(l));
+  // Séries exclues par le réglage : ni affichées, ni comptées.
+  const affichables = etat.lignes.filter((l) => !nonReconnue(l) && !l.resultat?.horsReglage);
   const visibles = affichables
     .filter((l) => {
       if (!etat.filtre) return true;
@@ -385,7 +470,7 @@ async function demarrer() {
 
   const compter = () => {
     if (selection || !etat.onglet) return;
-    const n = etat.lignes.filter((l) => !nonReconnue(l)).length;
+    const n = etat.lignes.filter((l) => !nonReconnue(l) && !l.resultat?.horsReglage).length;
     $('compte').textContent = n === 1 ? t('unFilmSur', etat.onglet.hote) : t('filmsSur', String(n), etat.onglet.hote);
   };
   $('outils').hidden = false;

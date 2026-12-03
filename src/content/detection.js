@@ -7,7 +7,7 @@
  * qui vit dans le monde isolé de l'extension : la page ne le voit pas.
  */
 (() => {
-  const VERSION = 4;
+  const VERSION = 5;
   if (globalThis.__verdict?.version === VERSION) return;
 
   const ANNEE_MAX = new Date().getFullYear() + 2;
@@ -51,6 +51,55 @@
     }
     return undefined;
   };
+
+  /* ---------- Séries (spec 005) ---------- */
+
+  const SAISON = /\s*(?:[-–—:,|]\s*)?\(?\b(?:saison|season|staffel|temporada)\s*(\d{1,2})\b\)?(?:\s*(?:[-–—:,]\s*)?(?:[ée]pisode|ep\.?)\s*\d{1,3})?\s*$/i;
+  const SXX = /\s*(?:[-–—:]\s*)?\bS(\d{1,2})(?:\s*E\d{1,3})?\s*$/i;
+  const MOT_SERIE = /\s*[([]\s*(?:mini[- ]?s[ée]rie|s[ée]rie(?: tv)?|tv series|tv mini series)\s*[)\]]\s*$/i;
+
+  /**
+   * Indices de série dans un titre, retirés du titre cherché :
+   * « Dexter : Resurrection – Saison 2 » → { titre: 'Dexter : Resurrection', saison: 2, serie: true }.
+   * @param {string} brut
+   */
+  function indicesSerie(brut) {
+    let titre = brut;
+    let saison;
+    let serie = false;
+    let m = titre.match(MOT_SERIE);
+    if (m) {
+      titre = titre.slice(0, m.index);
+      serie = true;
+    }
+    m = titre.match(SAISON) ?? titre.match(SXX);
+    if (m && m.index > 0) {
+      saison = Number(m[1]);
+      titre = titre.slice(0, m.index);
+      serie = true;
+    }
+    titre = titre.replace(/[\s\-–—:,|]+$/, '').trim();
+    return { titre: titre || brut, saison, serie };
+  }
+
+  const CHEMIN_SERIE = /(?:^|[/-])s[ée]ries?(?:[/-]|$)|(?:^|\/)(?:tv|tv-shows?|shows?)(?:\/|$)/i;
+  const CHEMIN_FILM = /(?:^|[/-])(?:films?|movies?)(?:[/-]|$)/i;
+
+  /** Type indiqué par l'adresse d'un lien : « /serie-en-streaming/… » → série. @param {Element | null | undefined} el */
+  function typeDuLien(el) {
+    const a = el?.closest?.('a[href]') ?? el?.querySelector?.('a[href]');
+    const href = a?.getAttribute('href');
+    if (!href) return undefined;
+    let chemin;
+    try {
+      chemin = new URL(href, 'https://exemple.invalid/').pathname;
+    } catch {
+      return undefined;
+    }
+    if (CHEMIN_SERIE.test(chemin)) return 'serie';
+    if (CHEMIN_FILM.test(chemin)) return 'film';
+    return undefined;
+  }
 
   /** « Titre (2010) » → { titre, annee } ; sinon null. @param {string} brut */
   const titreAnnee = (brut) => {
@@ -99,7 +148,7 @@
    * @typedef {{
    *   titre: string, titreOriginal?: string, autresTitres?: string[], annee?: number, imdbId?: string,
    *   affiche?: string, source: string, ancre?: Element | null, carte?: Element | null,
-   *   autres?: Element[],
+   *   autres?: Element[], type?: 'film' | 'serie' | 'inconnu', saison?: number,
    * }} Film
    */
 
@@ -113,7 +162,12 @@
     function ajouter(film) {
       film.titre = texte(film.titre);
       if (!film.titre || film.titre.length > 150) return;
-      const cle = cleTitre(film.titre);
+      const indices = indicesSerie(film.titre);
+      film.titre = indices.titre;
+      film.saison ??= indices.saison;
+      if (indices.serie && film.type !== 'film') film.type = 'serie';
+      // Deux saisons d'une même série restent deux lignes (chacune sa note de saison).
+      const cle = cleTitre(film.titre) + (film.saison ? `#${film.saison}` : '');
       if (!cle) return;
       const memes = parTitre.get(cle) ?? [];
       const existant = film.imdbId
@@ -124,6 +178,7 @@
         existant.imdbId ??= film.imdbId;
         existant.affiche ??= film.affiche;
         existant.titreOriginal ??= film.titreOriginal;
+        if (!existant.type || existant.type === 'inconnu') existant.type = film.type;
         // Même film cité ailleurs (grille et colonne latérale) : chaque titre aura sa pastille.
         const a = film.ancre;
         const b = existant.ancre;
@@ -167,10 +222,24 @@
         noeud.forEach((n) => parcourir(n, profondeur + 1));
         return;
       }
-      if (estDeType(noeud, 'Movie')) {
+      const saison = estDeType(noeud, 'TVSeason') ? noeud : null;
+      const serie = saison ? saison.partOfSeries ?? saison.partOfTVSeries : estDeType(noeud, 'TVSeries') ? noeud : null;
+      if (serie && typeof serie === 'object' && serie.name) {
+        trouves++;
+        ajouter({
+          titre: texte(serie.name),
+          annee: anneeDe(serie.startDate, serie.datePublished, saison ? undefined : noeud.dateCreated),
+          imdbId: imdbDe(serie.sameAs, serie.url, serie['@id']),
+          affiche: imageDe(noeud.image ?? serie.image),
+          type: 'serie',
+          saison: saison ? Number.parseInt(saison.seasonNumber, 10) || undefined : undefined,
+          source: 'jsonld',
+        });
+      } else if (estDeType(noeud, 'Movie')) {
         const autres = liste(noeud.alternateName).map(texte).filter(Boolean);
         trouves++;
         ajouter({
+          type: 'film',
           titre: texte(noeud.name),
           titreOriginal: autres[0],
           autresTitres: autres.length ? autres : undefined,
@@ -193,12 +262,13 @@
     }
     if (trouves) return;
     const meta = (nom) => doc.querySelector(`meta[property="${nom}"], meta[name="${nom}"]`)?.getAttribute('content')?.trim() ?? '';
-    if (/^video\.movie$/i.test(meta('og:type'))) {
+    const typeOg = meta('og:type');
+    if (/^video\.(movie|tv_show)$/i.test(typeOg)) {
       const brut = texte(meta('og:title'));
       const annee = anneeDe(brut.match(/\((\d{4})\)/)?.[1]);
       // « Titre (2010) ⭐ 8.8 | … » : tout ce qui suit l'année tombe ; sans année, seul le nom du site après « | ».
       const titre = (annee ? brut.replace(/\s*\(\d{4}\).*$/, '') : brut.replace(/\s+\|\s+[^|]+$/, '')).trim();
-      ajouter({ titre, annee, imdbId: imdbDe(meta('og:url'), doc.location?.href), affiche: imageDe(meta('og:image')), source: 'og' });
+      ajouter({ titre, annee, imdbId: imdbDe(meta('og:url'), doc.location?.href), affiche: imageDe(meta('og:image')), type: /tv_show/i.test(typeOg) ? 'serie' : 'film', source: 'og' });
     }
   }
 
@@ -290,6 +360,7 @@
       return {
         titre: ta?.titre ?? nom,
         annee: ta?.annee ?? anneeValide(el.getAttribute('data-film-release-year')),
+        type: 'film',
         ancre: null,
         carte: el.closest('li, .poster-container') ?? el,
       };
@@ -372,6 +443,9 @@
     lireSite(doc, ajouter);
     lireTitresAnnees(doc, ajouter);
     lireAffiches(doc, ajouter);
+    for (const f of films) {
+      if (!f.type || f.type === 'inconnu') f.type = typeDuLien(f.ancre) ?? typeDuLien(f.carte) ?? 'inconnu';
+    }
     return films.slice(0, limite);
   }
 
@@ -389,6 +463,8 @@
       imdbId: f.imdbId,
       affiche: f.affiche,
       source: f.source,
+      type: f.type,
+      saison: f.saison,
       index,
       reperable: Boolean(f.ancre || f.carte),
     }));
@@ -410,5 +486,5 @@
     return true;
   }
 
-  globalThis.__verdict = { version: VERSION, nomSite, cleSite, sites: Object.keys(SITES), titreAnnee, detecter, detecterPourPopup, reperer };
+  globalThis.__verdict = { version: VERSION, nomSite, cleSite, sites: Object.keys(SITES), titreAnnee, indicesSerie, detecter, detecterPourPopup, reperer };
 })();

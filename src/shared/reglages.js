@@ -6,6 +6,8 @@ export const REGLAGES_DEFAUT = Object.freeze({
   attenuer: Object.freeze({ actif: false, sous: 6 }),
   modeDefaut: /** @type {'liste' | 'pastilles'} */ ('liste'),
   tousLesSites: false,
+  /** Séries cherchées et affichées (spec 005), activé par défaut. */
+  series: true,
 });
 
 /**
@@ -13,11 +15,12 @@ export const REGLAGES_DEFAUT = Object.freeze({
  * @param {{ get(cles: string[]): Promise<Record<string, any>> }} stockage
  */
 export async function lireReglages(stockage) {
-  const r = await stockage.get(['seuils', 'attenuer', 'modeDefaut', 'tousLesSites']);
+  const r = await stockage.get(['seuils', 'attenuer', 'modeDefaut', 'tousLesSites', 'series']);
   return {
     seuils: (r.seuils && validerSeuils(r.seuils)) || REGLAGES_DEFAUT.seuils,
     attenuer: { ...REGLAGES_DEFAUT.attenuer, ...(r.attenuer ?? {}) },
     modeDefaut: r.modeDefaut === 'pastilles' ? 'pastilles' : 'liste',
     tousLesSites: r.tousLesSites === true,
+    series: r.series !== false,
   };
 }

@@ -6,7 +6,7 @@ Les demandes explicites de l'utilisateur priment sur ce document.
 
 ## État du projet
 
-**Versions 0.1 à 0.4 livrées le 3 décembre 2026** (specs 001 à 004) : clés, recherche TMDB et OMDb avec cache et quota, mode liste, menu contextuel ; détection générique (« Titre (année) », affiches) ; mode pastilles par site (`registerContentScripts`, autorisations facultatives), seuils et atténuation ; adaptateurs dédiés et domaines changeants. Prochaine étape : version 0.5, séries (`docs/PLAN.md` § 8). Validés : nom Verdict, deux clés (TMDB, OMDb) dont une seule suffit, distribution par zip seulement, marque neutre de shadcn, films d'abord et séries en 0.5, sites à adaptateur dédié (§ 3 du plan).
+**Versions 0.1 à 0.5 livrées le 3 décembre 2026** (specs 001 à 005) : clés, recherche TMDB et OMDb avec cache et quota, mode liste, menu contextuel ; détection générique (« Titre (année) », affiches) ; mode pastilles par site (`registerContentScripts`, autorisations facultatives), seuils et atténuation ; adaptateurs dédiés et domaines changeants ; séries avec note globale et notes par saison (pas de suivi des épisodes). Prochaine étape : version 1.0 (`docs/PLAN.md` § 8). Validés : nom Verdict, deux clés (TMDB, OMDb) dont une seule suffit, distribution par zip seulement, marque neutre de shadcn, films d'abord et séries en 0.5, sites à adaptateur dédié (§ 3 du plan).
 
 ## Le produit
 

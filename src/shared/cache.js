@@ -3,17 +3,33 @@ import { normaliser } from './titres.js';
 const JOUR = 24 * 60 * 60 * 1000;
 /** Durée de vie d'un résultat selon son état ; les erreurs ne sont jamais gardées. */
 export const DUREES = Object.freeze({ trouve: 7 * JOUR, incertain: JOUR, introuvable: JOUR });
-const PREFIXE = 'film:';
+/** Préfixes des entrées du cache : films (0.1), séries, type inconnu et saisons (0.5). */
+const PREFIXES = ['film:', 'serie:', 'tout:', 'saison:'];
+/** @param {string} c */
+const estDuCache = (c) => PREFIXES.some((p) => c.startsWith(p));
+/** @param {string | undefined} type */
+const prefixe = (type) => (type === 'serie' ? 'serie:' : type === 'inconnu' ? 'tout:' : 'film:');
 
 /**
  * Clé de cache d'une demande, propre au mode de sources (une note TMDB ne remplace pas une note IMDb).
- * @param {{ titre?: string, annee?: number, imdbId?: string, tmdbId?: number }} demande
+ * @param {{ titre?: string, annee?: number, imdbId?: string, tmdbId?: number, type?: string }} demande
  * @param {string} mode
  */
 export function cleDemande(demande, mode) {
-  if (demande.imdbId) return `${PREFIXE}${mode}:${demande.imdbId}`;
-  if (demande.tmdbId) return `${PREFIXE}${mode}:tmdb${demande.tmdbId}`;
-  return `${PREFIXE}${mode}:${normaliser(demande.titre ?? '')}|${demande.annee ?? ''}`;
+  const p = prefixe(demande.type);
+  if (demande.imdbId) return `${p}${mode}:${demande.imdbId}`;
+  if (demande.tmdbId) return `${p}${mode}:tmdb${demande.tmdbId}`;
+  return `${p}${mode}:${normaliser(demande.titre ?? '')}|${demande.annee ?? ''}`;
+}
+
+/**
+ * Clé d'une saison de série.
+ * @param {{ imdbId?: string | null, tmdbId?: number | null }} serie
+ * @param {number} numero
+ * @param {string} mode
+ */
+export function cleSaison(serie, numero, mode) {
+  return `saison:${mode}:${serie.imdbId ?? `tmdb${serie.tmdbId}`}:${numero}`;
 }
 
 /**
@@ -81,11 +97,11 @@ export function creerCache({ stockage, maintenant = Date.now }) {
     },
     async compter() {
       const tout = await stockage.get(null);
-      return Object.keys(tout).filter((c) => c.startsWith(PREFIXE)).length;
+      return Object.keys(tout).filter((c) => estDuCache(c) && !c.startsWith('saison:')).length;
     },
     async vider() {
       const tout = await stockage.get(null);
-      const cles = Object.keys(tout).filter((c) => c.startsWith(PREFIXE));
+      const cles = Object.keys(tout).filter(estDuCache);
       if (cles.length) await stockage.remove(cles);
       return cles.length;
     },

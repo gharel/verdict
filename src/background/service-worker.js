@@ -1,13 +1,13 @@
 // Service worker : seul endroit qui appelle le réseau et lit les clés (AGENTS.md, Règles).
 import { ErreurVerdict } from '../shared/erreurs.js';
 import { modeSources } from '../shared/cles.js';
-import { creerCache, cleDemande, DUREES } from '../shared/cache.js';
+import { creerCache, cleDemande, cleSaison, DUREES } from '../shared/cache.js';
 import { creerQuota } from '../shared/quota.js';
 import { lireSelection } from '../shared/titres.js';
 import { lireReglages } from '../shared/reglages.js';
 import { FICHIERS_PASTILLES, ID_SCRIPT, motifOrigine, scriptsPastilles } from '../shared/pastilles.js';
 import { clientOmdb, clientTmdb } from './sources.js';
-import { rechercher } from './recherche.js';
+import { noteSaison, rechercher } from './recherche.js';
 
 const stockage = chrome.storage.local;
 const cache = creerCache({ stockage });
@@ -44,7 +44,36 @@ function nettoyer(d) {
     autresTitres: Array.isArray(d?.autresTitres) ? d.autresTitres.slice(0, 5).map(chaine).filter(Boolean) : undefined,
     annee: Number.isInteger(d?.annee) ? d.annee : undefined,
     imdbId: typeof d?.imdbId === 'string' && /^tt\d{5,10}$/.test(d.imdbId) ? d.imdbId : undefined,
+    type: ['film', 'serie', 'inconnu'].includes(d?.type) ? d.type : undefined,
+    saison: Number.isInteger(d?.saison) && d.saison > 0 && d.saison < 100 ? d.saison : undefined,
   };
+}
+
+/**
+ * Type réellement cherché : sans le réglage « Inclure les séries », un type inconnu est un film
+ * et une série n'est pas cherchée (spec 005).
+ * @param {import('./recherche.js').Demande} demande
+ * @param {boolean} series
+ */
+function typeCherche(demande, series) {
+  if (series) return demande.type ?? 'film';
+  return demande.type === 'serie' ? null : 'film';
+}
+
+/**
+ * Note d'une saison, gardée 7 jours (1 jour si la saison est en cours).
+ * @param {{ imdbId?: string | null, tmdbId?: number | null }} serie
+ * @param {number} numero
+ * @param {{ omdb?: string, tmdb?: string }} cles
+ * @param {string} mode
+ */
+async function saison(serie, numero, cles, mode) {
+  const cle = cleSaison(serie, numero, mode);
+  const garde = await cache.lire(cle);
+  if (garde) return garde.note === undefined ? null : garde;
+  const n = await noteSaison(serie, numero, clients(cles));
+  await cache.ecrire(cle, n ?? { saison: numero }, n && !n.enCours ? DUREES.trouve : DUREES.introuvable);
+  return n;
 }
 
 /** @param {import('./recherche.js').Demande} demande */
@@ -52,10 +81,41 @@ async function chercher(demande) {
   const cles = await lireCles();
   const mode = modeSources(cles);
   if (!mode) return { etat: 'erreur', motif: 'sans-cle' };
+  const { series } = await lireReglages(stockage);
+  const type = typeCherche(demande, series);
+  if (!type) return { etat: 'introuvable', horsReglage: true };
+  const { saison: numero, ...sansSaison } = demande;
+  const precise = { ...sansSaison, type };
   try {
-    return await cache.obtenir(cleDemande(demande, mode), () => rechercher(demande, clients(cles)));
+    const r = await cache.obtenir(cleDemande(precise, mode), () => rechercher(precise, clients(cles)));
+    if (r.etat !== 'trouve' || r.film.type !== 'serie' || !numero) return r;
+    // Saison vue sur la page : sa note accompagne la note globale.
+    const n = await saison(r.film, numero, cles, mode).catch(() => null);
+    return n ? { ...r, saison: n } : r;
   } catch (e) {
     return { etat: 'erreur', motif: motif(e) };
+  }
+}
+
+/**
+ * Notes de toutes les saisons d'une série, à la demande du popup (par lots de quatre).
+ * @param {{ imdbId?: string | null, tmdbId?: number | null, saisons?: number | null }} serie
+ */
+async function saisons(serie) {
+  const cles = await lireCles();
+  const mode = modeSources(cles);
+  if (!mode) return { etat: 'erreur', motif: 'sans-cle' };
+  const total = Math.min(Number(serie?.saisons) || 0, 60);
+  const notes = [];
+  try {
+    for (let debut = 1; debut <= total; debut += 4) {
+      const lot = [];
+      for (let n = debut; n < debut + 4 && n <= total; n++) lot.push(saison(serie, n, cles, mode));
+      notes.push(...(await Promise.all(lot)));
+    }
+    return { etat: 'ok', saisons: notes.filter(Boolean) };
+  } catch (e) {
+    return { etat: 'erreur', motif: motif(e), saisons: notes.filter(Boolean) };
   }
 }
 
@@ -69,9 +129,13 @@ async function retenir(demande, candidat) {
   const mode = modeSources(cles);
   if (!mode) return { etat: 'erreur', motif: 'sans-cle' };
   try {
-    const precis = candidat.source === 'tmdb' ? { tmdbId: Number(candidat.id) } : { imdbId: String(candidat.id) };
+    const type = candidat.type === 'serie' ? 'serie' : 'film';
+    const precis = candidat.source === 'tmdb' ? { tmdbId: Number(candidat.id), type } : { imdbId: String(candidat.id), type };
     const resultat = await rechercher(precis, clients(cles));
-    if (resultat.etat === 'trouve') await cache.ecrire(cleDemande(demande, mode), resultat, DUREES.trouve);
+    const { series } = await lireReglages(stockage);
+    const { saison: _s, ...sansSaison } = demande;
+    const cherche = { ...sansSaison, type: typeCherche(demande, series) ?? 'film' };
+    if (resultat.etat === 'trouve') await cache.ecrire(cleDemande(cherche, mode), resultat, DUREES.trouve);
     return resultat;
   } catch (e) {
     return { etat: 'erreur', motif: motif(e) };
@@ -184,6 +248,7 @@ chrome.runtime.onMessage.addListener((message, expediteur, repondre) => {
       etat: () => etat(),
       'vider-cache': () => cache.vider(),
       synchroniser: () => synchroniser(),
+      saisons: () => saisons(message.serie),
       'activer-pastilles': () => activerPastilles(message),
       // Pastilles sur l'onglet ouvert grâce à activeTab, même sans autorisation durable.
       'afficher-pastilles': () =>

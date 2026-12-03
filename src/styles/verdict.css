@@ -476,3 +476,58 @@ body:has(.popup) {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- Séries (spec 005) ---------- */
+.note--petite {
+  min-width: 32px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  font-size: 11px;
+}
+.film__series {
+  grid-column: 2 / -1;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.film__saison {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+}
+.film__bouton-saisons {
+  justify-self: start;
+  margin-left: -8px;
+}
+.saisons {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.saisons li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  font-size: var(--text-xs);
+}
+.saisons__nom {
+  font-weight: 500;
+}
+.saisons__detail {
+  color: var(--muted-foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.saisons li.saisons__etat {
+  display: block;
+  color: var(--muted-foreground);
+}

@@ -21,7 +21,7 @@
     "message": "Toutes"
   },
   "unFilmSur": {
-    "message": "1 film sur $SITE$",
+    "message": "1 titre sur $SITE$",
     "placeholders": {
       "site": {
         "content": "$1"
@@ -29,7 +29,7 @@
     }
   },
   "filmsSur": {
-    "message": "$N$ films sur $SITE$",
+    "message": "$N$ titres sur $SITE$",
     "placeholders": {
       "n": {
         "content": "$1"
@@ -333,7 +333,7 @@
     "message": "Inclure les séries"
   },
   "seriesAide": {
-    "message": "Arrive en version 0.5."
+    "message": "Note de la série entière, et de la saison quand la page l’indique."
   },
   "seuilsTitre": {
     "message": "Seuils de couleur"
@@ -390,5 +390,91 @@
   },
   "nonReconnusAide": {
     "message": "Textes pris pour des titres, mais absents de TMDB et d’OMDb. Pour en chercher un autrement : sélectionnez-le sur la page, clic droit, « Chercher la note »."
+  },
+  "serie": {
+    "message": "Série"
+  },
+  "film": {
+    "message": "Film"
+  },
+  "depuisAnnee": {
+    "message": "depuis $ANNEE$",
+    "placeholders": {
+      "annee": {
+        "content": "$1"
+      }
+    }
+  },
+  "uneSaison": {
+    "message": "1 saison"
+  },
+  "nSaisons": {
+    "message": "$N$ saisons",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "saisonN": {
+    "message": "Saison $N$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "saisonVue": {
+    "message": "Saison $N$ sur la page",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "notesParSaison": {
+    "message": "Notes par saison"
+  },
+  "masquerSaisons": {
+    "message": "Masquer les saisons"
+  },
+  "chargementSaisons": {
+    "message": "Chargement des saisons…"
+  },
+  "aucuneSaison": {
+    "message": "Aucune note de saison disponible."
+  },
+  "saisonEnCours": {
+    "message": "en cours"
+  },
+  "episodesNotes": {
+    "message": "$N$ épisodes notés",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteSaisonImdb": {
+    "message": "Saison $N$ : note IMDb moyenne des épisodes $NOTE$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "note": {
+        "content": "$2"
+      }
+    }
+  },
+  "noteSaisonTmdb": {
+    "message": "Saison $N$ : note TMDB $NOTE$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "note": {
+        "content": "$2"
+      }
+    }
   }
 }

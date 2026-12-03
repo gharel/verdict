@@ -128,6 +128,10 @@ async function preparerAffichage() {
   interrupteur.addEventListener('change', enregistrerAttenuer);
   sous.addEventListener('change', enregistrerAttenuer);
 
+  const series = /** @type {HTMLInputElement} */ ($('series'));
+  series.checked = reglages.series;
+  series.addEventListener('change', () => chrome.storage.local.set({ series: series.checked }));
+
   const champs = /** @type {HTMLInputElement[]} */ ([...document.querySelectorAll('[data-seuil]')]);
   for (const c of champs) c.value = ecrireNombre(reglages.seuils[/** @type {'orange' | 'jaune' | 'vert'} */ (c.dataset.seuil)]);
   for (const c of champs) {

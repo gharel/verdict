@@ -9,9 +9,9 @@ Extension pour Brave (et tout navigateur Chromium, sur ordinateur) qui affiche l
 | 7 à 7,9 | jaune |
 | 8 et plus | vert |
 
-**État** : version 0.4 : mode liste, pastilles sur les sites choisis, adaptateurs dédiés (Allociné, Netflix, Prime Video, Disney+, Canal+, SensCritique, Letterboxd, Flemmix, Wiflix). Plan dans [`docs/PLAN.md`](docs/PLAN.md), maquette sur https://gharel.github.io/verdict/maquette/.
+**État** : version 0.5 : films et séries (note globale et par saison), mode liste, pastilles sur les sites choisis, adaptateurs dédiés (Allociné, Netflix, Prime Video, Disney+, Canal+, SensCritique, Letterboxd, Flemmix, Wiflix). Plan dans [`docs/PLAN.md`](docs/PLAN.md), maquette sur https://gharel.github.io/verdict/maquette/.
 
-## Essayer la 0.4
+## Essayer la 0.5
 
 1. Télécharger le dépôt (bouton « Code », « Download ZIP ») et le dézipper.
 2. Ouvrir `brave://extensions`, activer le **mode développeur**, cliquer sur **Charger l'extension non empaquetée** et choisir le dossier.

@@ -33,7 +33,7 @@ function reseauFactice() {
     }
     const p = u.searchParams;
     if (p.get('i') === 'tt0068646') return rep(PARRAIN_OMDB);
-    if (p.get('s') === 'The Godfather') return rep({ Response: 'True', Search: [{ Title: 'The Godfather', Year: '1972', imdbID: 'tt0068646' }, { Title: 'The Godfather Part II', Year: '1974', imdbID: 'tt0071562' }] });
+    if (p.get('s') === 'The Godfather') return rep({ Response: 'True', Search: [{ Title: 'The Godfather', Year: '1972', imdbID: 'tt0068646', Type: 'movie' }, { Title: 'The Godfather Part II', Year: '1974', imdbID: 'tt0071562', Type: 'movie' }] });
     return rep({ Response: 'False', Error: 'Movie not found!' });
   });
   return { fetchFn, appels };
@@ -66,7 +66,7 @@ describe('recherche', () => {
   it('TMDB seule : note TMDB signalée comme telle', async () => {
     const { clients } = preparer({ omdb: false });
     const r = await rechercher({ titre: 'Le Parrain', annee: 1972 }, clients);
-    expect(r).toMatchObject({ etat: 'trouve', film: { note: 8.69, source: 'tmdb', tmdbId: 238, lien: 'https://www.themoviedb.org/movie/238' } });
+    expect(r).toMatchObject({ etat: 'trouve', film: { note: 8.69, source: 'tmdb', tmdbId: 238, lien: 'https://www.imdb.com/title/tt0068646/' } });
   });
 
   it('OMDb seule : recherche par titre original, puis note par identifiant', async () => {

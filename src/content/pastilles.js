@@ -63,6 +63,7 @@
   const STYLE = `
     :host { all: initial; display: inline-block; vertical-align: middle; margin-inline: 6px 4px; position: relative; z-index: 2147483000; line-height: 1; }
     :host([data-coin]) { position: absolute; top: 6px; right: 6px; margin: 0; }
+    :host(:hover), :host(:focus-within) { z-index: 2147483647; }
     .note { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-width: 36px; height: 24px; padding: 0 7px; border-radius: 12px;
       font: 600 13px/1 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-variant-numeric: tabular-nums; cursor: default; box-shadow: 0 1px 4px rgb(0 0 0 / 0.35); }
     .note:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
@@ -82,7 +83,14 @@
   `;
 
   /** @param {Element} _el @param {any} f @param {any} film */
-  function poser(_el, f, film) {
+  /** @param {any} f */
+  const periode = (f) => {
+    if (!f.annee) return '';
+    if (f.anneeFin && f.anneeFin !== f.annee) return `${f.annee}–${f.anneeFin}`;
+    return f.enCours ? t('depuisAnnee', String(f.annee)) : String(f.annee);
+  };
+
+  function poser(_el, f, film, saison) {
     const hote = document.createElement('span');
     hote.setAttribute('data-verdict', '');
     const ombre = hote.attachShadow({ mode: 'closed' });
@@ -101,7 +109,7 @@
     bulle.className = 'bulle';
     const titre = document.createElement('p');
     titre.className = 'titre';
-    titre.textContent = film.annee ? `${f.titre} (${film.annee})` : f.titre;
+    titre.textContent = film.type === 'serie' ? f.titre : film.annee ? `${f.titre} (${film.annee})` : f.titre;
     const dl = document.createElement('dl');
     const ligne = (nom, valeur) => {
       if (valeur === null || valeur === undefined || valeur === '') return;
@@ -111,9 +119,14 @@
       dd.textContent = valeur;
       dl.append(dt, dd);
     };
+    if (film.type === 'serie') {
+      const n = film.saisons;
+      ligne(t('serie'), [periode(film), n ? (n === 1 ? t('uneSaison') : t('nSaisons', String(n))) : ''].filter(Boolean).join(' · '));
+    }
     ligne(film.source === 'tmdb' ? 'TMDB' : 'IMDb', film.votes ? `${ecrire(film.note)} · ${t('votes', film.votes.toLocaleString('fr-FR'))}` : ecrire(film.note));
     ligne('Rotten Tomatoes', film.rottenTomatoes != null ? `${film.rottenTomatoes}${String.fromCharCode(0x202f)}%` : null);
     ligne('Metacritic', film.metacritic != null ? String(film.metacritic) : null);
+    if (saison?.note != null) ligne(t('saisonN', String(saison.saison)), `${ecrire(saison.note)} · ${t('episodesNotes', String(saison.episodes))}`);
     const lien = document.createElement('a');
     lien.href = film.lien;
     lien.target = '_blank';
@@ -146,18 +159,18 @@
 
   /** @param {any} f */
   function demande(f) {
-    return { titre: f.titre, titreOriginal: f.titreOriginal, autresTitres: f.autresTitres, annee: f.annee, imdbId: f.imdbId };
+    return { titre: f.titre, titreOriginal: f.titreOriginal, autresTitres: f.autresTitres, annee: f.annee, imdbId: f.imdbId, type: f.type, saison: f.saison };
   }
 
   /** @param {Element} el */
   async function traiter(el) {
     const f = filmDe.get(el);
     if (!f || !actif) return;
-    const cle = `${f.imdbId ?? ''}|${f.titre.toLowerCase()}|${f.annee ?? ''}`;
+    const cle = `${f.imdbId ?? ''}|${f.titre.toLowerCase()}|${f.annee ?? ''}|${f.type ?? ''}|${f.saison ?? ''}`;
     if (!recherches.has(cle)) recherches.set(cle, envoyer({ type: 'chercher', demande: demande(f) }));
     const r = await recherches.get(cle);
     if (!actif || r?.etat !== 'trouve' || r.film.note === null) return;
-    poser(el, f, r.film);
+    poser(el, f, r.film, r.saison);
   }
 
   const observateur =

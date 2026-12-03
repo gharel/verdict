@@ -1,6 +1,6 @@
 # 005 : version 0.5, séries
 
-- Statut : proposée (3 décembre 2026)
+- Statut : livrée (3 décembre 2026) : notes globales et par saison, pas de suivi des épisodes
 - Lot : 0.5 (docs/PLAN.md § 8)
 
 ## Contexte
@@ -28,8 +28,15 @@ Les sites visés mêlent films et séries (Netflix, Prime Video, Disney+, Canal+
 - [ ] `inconnu` : recherche des deux types (TMDB `/search/multi`, ou OMDb sans `type`). La correspondance retient le meilleur candidat **tous types confondus** avec les règles actuelles (titre proche, année à un an près si elle est connue, domination nette). Un film et une série du même nom à égalité donnent « à confirmer », avec le type écrit dans chaque choix.
 - [ ] Année d'une série : comparée à l'**année de première diffusion** ; une année de saison (« Saison 3 (2024) ») ne compte que si elle tombe dans la période de diffusion.
 - [ ] Note : celle **de la série entière** sur IMDb (pas de la saison). Avec TMDB seule, la note TMDB de la série.
-- [ ] Le cache distingue film et série (`film:…`, `serie:…`) ; les entrées 0.4 restent valides.
+- [ ] Le cache distingue les types (`film:…`, `serie:…`, `tout:…` pour un type inconnu) ; les entrées 0.4 des films restent valides.
 - [ ] Quota OMDb : la recherche d'un type inconnu coûte au plus une requête de plus qu'en 0.4 (mesurée et notée à la livraison).
+
+### Notes par saison
+
+- [ ] Note d'une saison : avec OMDb, **moyenne des notes IMDb de ses épisodes** (`?i=…&Season=N`, une requête par saison) ; avec TMDB seule, la note TMDB de la saison (`/tv/{id}/season/{n}`), ou à défaut la moyenne de ses épisodes notés. Le nombre d'épisodes notés est gardé.
+- [ ] Saison détectée sur la page (« Saison 2 ») : sa note est cherchée avec la série et affichée **à côté de la note globale** (popup et bulle de la pastille). La pastille garde la note globale.
+- [ ] Toutes les saisons : dans le popup, un bouton « Notes par saison » sous une série déplie la liste des saisons et leur note, chargées **à la demande** (pas de requête tant qu'on ne déplie pas).
+- [ ] Cache 7 jours par saison ; une saison en cours de diffusion, 1 jour.
 
 ### Affichage
 
@@ -47,10 +54,13 @@ Les sites visés mêlent films et séries (Netflix, Prime Video, Disney+, Canal+
 
 ## Hors périmètre
 
-- Note par saison ou par épisode.
-- Suivi des épisodes vus, notifications de nouvelle saison.
+- Note par épisode affichée à part, suivi des épisodes vus, notifications de nouvelle saison.
 - Animés sur des sites dédiés (pas d'adaptateur ajouté ici).
 
 ## Notes de livraison
 
-À remplir à la livraison.
+- Note de saison : moyenne IMDb des épisodes notés par OMDb (une requête par saison, gardée 7 jours, 1 jour si la saison est en cours) ; TMDB seule : note TMDB de la saison ou moyenne de ses épisodes.
+- Avec TMDB seule, la fiche détaillée est maintenant toujours lue : le lien mène à la fiche IMDb quand TMDB connaît l'identifiant.
+- Type inconnu : TMDB `/search/multi` (personnes écartées) ou OMDb sans `type` (épisodes et jeux écartés) ; pas de requête OMDb de plus qu'en 0.4.
+- Le compte du popup dit « titres » ; la bulle d'une pastille survolée passe au-dessus des pastilles voisines.
+- Vérifié : Vitest (128 tests), ESLint, Chromium sur une rubrique séries au modèle DLE avec API simulées (popup, saisons dépliées, pastilles et bulle). Non vérifié : Brave, vraies API (notamment la forme réelle des réponses `Season=` d'OMDb), Allociné et Netflix en séries.

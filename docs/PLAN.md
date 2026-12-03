@@ -2,7 +2,7 @@
 
 Extension pour Brave (et tout navigateur Chromium) qui affiche la note IMDb des films présents sur la page ouverte.
 
-État : plan et maquette validés le 3 décembre 2026 ; versions 0.1 à 0.4 livrées le même jour (specs 001 à 004). Dépôt `gharel/verdict`.
+État : plan et maquette validés le 3 décembre 2026 ; versions 0.1 à 0.5 livrées le même jour (specs 001 à 005). Dépôt `gharel/verdict`.
 
 ## 1. Benchmark
 

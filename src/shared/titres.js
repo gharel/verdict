@@ -69,7 +69,7 @@ export function similarite(a, b) {
 
 /**
  * @typedef {{ titre: string, titreOriginal?: string, autresTitres?: string[], annee?: number }} Demande
- * @typedef {{ id: string | number, titre: string, titreOriginal?: string, annee?: number, votes?: number }} Candidat
+ * @typedef {{ id: string | number, titre: string, titreOriginal?: string, annee?: number, votes?: number, type?: 'film' | 'serie' }} Candidat
  * @typedef {{ etat: 'trouve', candidat: Candidat } | { etat: 'incertain', candidats: Candidat[] } | { etat: 'introuvable' }} Choix
  */
 
@@ -96,7 +96,9 @@ export function choisir(demande, candidats) {
     .filter((n) => n.score >= SEUIL_TITRE);
 
   if (demande.annee) {
-    notes = notes.filter((n) => n.c.annee && Math.abs(n.c.annee - demande.annee) <= 1);
+    // Série : l'année vue sur la page peut être celle d'une saison, donc postérieure au début de la diffusion.
+    const annee = /** @type {number} */ (demande.annee);
+    notes = notes.filter((n) => n.c.annee && (n.c.type === 'serie' ? annee >= n.c.annee - 1 : Math.abs(n.c.annee - annee) <= 1));
     if (!notes.length) return { etat: 'introuvable' };
     if (notes.length === 1) return { etat: 'trouve', candidat: notes[0].c };
     const memeAnnee = notes.filter((n) => n.c.annee === demande.annee);
