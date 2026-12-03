@@ -385,9 +385,6 @@
   "tousLesSitesAide": {
     "message": "A single, broader permission: read every page you visit. A site switched to “List” from the popup is excluded."
   },
-  "pastillesCetteVisite": {
-    "message": "Badges shown for this visit only: allow access to the site to see them on future visits."
-  },
   "nonReconnusAide": {
     "message": "Text taken for titles, but missing from TMDB and OMDb. To look one up another way, select it on the page, right-click, then “Look up the rating”."
   },
@@ -572,29 +569,13 @@
   "unEpisodeNote": {
     "message": "1 rated episode"
   },
-  "siteActuelAutorise": {
-    "message": "$SITE$: allowed site",
-    "placeholders": {
-      "site": {
-        "content": "$1"
-      }
-    }
-  },
-  "siteActuelNonAutorise": {
-    "message": "$SITE$ is not an allowed site",
-    "placeholders": {
-      "site": {
-        "content": "$1"
-      }
-    }
-  },
-  "autoriserCeSite": {
-    "message": "Allow this site"
-  },
-  "gererSites": {
-    "message": "Manage sites"
-  },
   "mentions": {
     "message": "Verdict is not affiliated with IMDb, OMDb or TMDB. IMDb ratings come from the OMDb API. This product uses the TMDB API but is not endorsed or certified by TMDB."
+  },
+  "pastillesProvisoires": {
+    "message": "Badges for this visit only"
+  },
+  "garderSurCeSite": {
+    "message": "Keep on this site"
   }
 }

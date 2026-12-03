@@ -416,9 +416,9 @@ function activerPastilles() {
     (accorde) => {
       if (accorde) return envoyer({ type: 'activer-pastilles', ...demande }).then(() => afficherSiteActuel());
       chrome.storage.session.remove('enAttente');
-      afficherAlerte(t('pastillesCetteVisite'));
+      afficherSiteActuel();
     },
-    () => afficherAlerte(t('pastillesCetteVisite')),
+    () => afficherSiteActuel(),
   );
 }
 
@@ -437,20 +437,18 @@ async function activerListe() {
   afficherSiteActuel();
 }
 
-/** Ligne « site autorisé ou non » sous les modes, avec le bouton pour l'ajouter aux sites autorisés. */
+/**
+ * Ligne affichée dans un seul cas : pastilles posées pour cette visite, sans autorisation durable
+ * (fenêtre de Brave refusée ou fermée). Le lien redemande l'accès pour les garder sur ce site.
+ */
 async function afficherSiteActuel() {
   const o = etat.onglet;
   if (!o) return;
+  const enPastilles = document.querySelector('[data-mode="pastilles"]')?.getAttribute('aria-checked') === 'true';
   const sites = await lireSites();
   const autorise = sites[o.origine] === 'pastilles' && (await chrome.permissions.contains({ origins: [motifOrigine(o.origine)] }).catch(() => false));
-  const texte = $('site-actuel-texte');
-  const bouton = /** @type {HTMLButtonElement} */ ($('site-actuel-action'));
-  texte.textContent = t(autorise ? 'siteActuelAutorise' : 'siteActuelNonAutorise', o.hote);
-  bouton.textContent = t(autorise ? 'gererSites' : 'autoriserCeSite');
-  bouton.onclick = autorise ? () => chrome.runtime.openOptionsPage() : activerPastilles;
-  $('site-actuel').dataset.autorise = String(autorise);
-  // La proposition du même geste suffit quand elle est affichée.
-  $('site-actuel').hidden = !$('proposition').hidden && !autorise;
+  const large = sites[o.origine] !== 'liste' && (await chrome.permissions.contains({ origins: [...TOUS_LES_SITES] }).catch(() => false));
+  $('site-actuel').hidden = !enPastilles || autorise || large;
 }
 
 /** @param {{ modeDefaut: string, tousLesSites: boolean }} reglages */
@@ -472,6 +470,7 @@ async function preparerModes(reglages) {
   }
   const anciens = autresDomaines(sites, o.origine, globalThis.__verdict.cleSite);
   etat.anciens = anciens;
+  $('site-actuel-action').addEventListener('click', activerPastilles);
   afficherSiteActuel();
   if (pastilles) return;
   if (anciens.length) {
