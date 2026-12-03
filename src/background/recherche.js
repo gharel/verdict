@@ -8,7 +8,7 @@ import { IMAGES_TMDB } from './sources.js';
  *   titre: string, annee: number | null, imdbId: string | null, tmdbId: number | null,
  *   note: number | null, source: 'imdb' | 'tmdb', votes: number | null,
  *   rottenTomatoes: number | null, metacritic: number | null, affiche: string | null, lien: string,
- *   type: Type, anneeFin?: number | null, enCours?: boolean, saisons?: number | null,
+ *   type: Type, anneeFin?: number | null, enCours?: boolean, saisons?: number | null, animeJaponais?: boolean, titreOriginal?: string,
  * }} Film
  * @typedef {{
  *   titre?: string, titreOriginal?: string, autresTitres?: string[], annee?: number, imdbId?: string, tmdbId?: number,
@@ -39,6 +39,7 @@ export function filmDepuisOmdb(d) {
   /** @param {string} nom */
   const avis = (nom) => d.Ratings?.find((/** @type {any} */ r) => r.Source === nom)?.Value;
   const serie = d.Type === 'series';
+  const animeJaponais = /animation/i.test(d.Genre ?? '') && /japan/i.test(d.Country ?? '');
   // « 2008–2013 », « 2019– » (en cours) ou « 2021 ».
   const [debut, fin] = String(d.Year ?? '').split(/[–-]/);
   const film = {
@@ -54,6 +55,7 @@ export function filmDepuisOmdb(d) {
     affiche: d.Poster && d.Poster !== 'N/A' ? d.Poster : null,
     lien: `https://www.imdb.com/title/${d.imdbID}/`,
     type: /** @type {Type} */ (serie ? 'serie' : 'film'),
+    ...(animeJaponais ? { animeJaponais } : {}),
   };
   if (!serie) return film;
   return { ...film, anneeFin: entier(fin), enCours: fin !== undefined && !entier(fin), saisons: entier(d.totalSeasons) };
@@ -67,6 +69,9 @@ export function filmDepuisOmdb(d) {
 export function filmDepuisTmdb(m, imdbId = m.imdb_id ?? null) {
   const note = Number(m.vote_average);
   const serie = m.media_type === 'tv' || (m.name !== undefined && m.title === undefined);
+  // Animation japonaise (genre 16, langue ja) : la note d'AniList est préférée (spec 007).
+  const genres = m.genre_ids ?? (m.genres ?? []).map((/** @type {any} */ g) => g?.id);
+  const animeJaponais = genres.includes(16) && m.original_language === 'ja';
   const film = {
     titre: serie ? m.name : m.title,
     annee: anneeDe(serie ? m.first_air_date : m.release_date),
@@ -80,6 +85,7 @@ export function filmDepuisTmdb(m, imdbId = m.imdb_id ?? null) {
     affiche: m.poster_path ? IMAGES_TMDB + m.poster_path : null,
     lien: imdbId ? `https://www.imdb.com/title/${imdbId}/` : `https://www.themoviedb.org/${serie ? 'tv' : 'movie'}/${m.id}`,
     type: /** @type {Type} */ (serie ? 'serie' : 'film'),
+    ...(animeJaponais ? { animeJaponais, titreOriginal: serie ? m.original_name : m.original_title } : {}),
   };
   if (!serie) return film;
   const terminee = m.status === 'Ended' || m.status === 'Canceled';
@@ -136,6 +142,7 @@ async function completer(tmdbFilm, imdbId, omdb) {
       ...film,
       tmdbId: tmdbFilm.id,
       affiche: deTmdb.affiche ?? film.affiche,
+      ...(deTmdb.animeJaponais ? { animeJaponais: true, titreOriginal: deTmdb.titreOriginal } : {}),
       // TMDB sait mieux si une série est terminée et combien elle a de saisons.
       ...(film.type === 'serie' ? { anneeFin: deTmdb.anneeFin ?? film.anneeFin, enCours: deTmdb.enCours ?? film.enCours, saisons: deTmdb.saisons ?? film.saisons } : {}),
     },

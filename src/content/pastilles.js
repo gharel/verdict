@@ -173,7 +173,8 @@
     const incertain = film.incertain === true;
     const sansNote = film.note == null;
     const c = sansNote ? 'gris' : couleur(film.note);
-    const libelle = incertain ? t('pastilleIncertaine', f.titre) : sansNote ? t('sansNote') : t(film.source === 'tmdb' ? 'noteTmdb' : 'noteImdb', ecrire(film.note));
+    const anilist = film.source === 'anilist';
+    const libelle = incertain ? t('pastilleIncertaine', f.titre) : sansNote ? t('sansNote') : t(anilist ? 'noteAnilist' : film.source === 'tmdb' ? 'noteTmdb' : 'noteImdb', ecrire(film.note));
     const note = document.createElement('span');
     note.className = `note ${c}`;
     note.tabIndex = 0;
@@ -204,7 +205,10 @@
       const n = film.saisons;
       ligne(t('serie'), [periode(film), n ? (n === 1 ? t('uneSaison') : t('nSaisons', String(n))) : ''].filter(Boolean).join(' · '));
     }
-    if (!incertain) ligne(film.source === 'tmdb' ? 'TMDB' : 'IMDb', sansNote ? t('sansNote') : film.votes ? `${ecrire(film.note)} · ${t('votes', film.votes.toLocaleString(LANGUE === 'en' ? 'en-US' : 'fr-FR'))}` : ecrire(film.note));
+    // AniList : une fiche par saison, la bulle dit laquelle (spec 007).
+    const nomSource = anilist ? (film.saisonAnime ? t('anilistSaison', String(film.saisonAnime)) : 'AniList') : film.source === 'tmdb' ? 'TMDB' : 'IMDb';
+    const votes = film.votes ? t(anilist ? 'votants' : 'votes', film.votes.toLocaleString(LANGUE === 'en' ? 'en-US' : 'fr-FR')) : '';
+    if (!incertain) ligne(nomSource, sansNote ? [t('sansNote'), votes].filter(Boolean).join(' · ') : [ecrire(film.note), votes].filter(Boolean).join(' · '));
     ligne('Rotten Tomatoes', film.rottenTomatoes != null ? `${film.rottenTomatoes}${String.fromCharCode(0x202f)}%` : null);
     ligne('Metacritic', film.metacritic != null ? String(film.metacritic) : null);
     if (saison?.note != null) ligne(t('saisonN', String(saison.saison)), `${ecrire(saison.note)} · ${(saison.episodes === 1 ? t('unEpisodeNote') : t('episodesNotes', String(saison.episodes)))}`);
@@ -212,7 +216,7 @@
     lien.href = film.lien;
     lien.target = '_blank';
     lien.rel = 'noopener noreferrer';
-    lien.textContent = t(film.source === 'tmdb' && !film.imdbId ? 'voirTmdb' : 'voirImdb');
+    lien.textContent = t(anilist ? 'voirAnilist' : film.source === 'tmdb' && !film.imdbId ? 'voirTmdb' : 'voirImdb');
     if (incertain) bulle.append(titre, aide);
     else bulle.append(titre, dl, lien);
     ombre.append(style, note, bulle);

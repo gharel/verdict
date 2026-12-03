@@ -142,3 +142,15 @@ describe('clients', () => {
     expect(await quota.lire()).toBe(2);
   });
 });
+
+describe('animation japonaise reconnue par TMDB et OMDb (spec 007)', async () => {
+  const { filmDepuisOmdb, filmDepuisTmdb } = await import('../src/background/recherche.js');
+  it('TMDB : genre 16 et langue ja', () => {
+    expect(filmDepuisTmdb({ id: 1, name: 'L’Attaque des Titans', original_name: '進撃の巨人', media_type: 'tv', genre_ids: [16, 10759], original_language: 'ja', first_air_date: '2013-04-07', vote_count: 10, vote_average: 8.7 })).toMatchObject({ animeJaponais: true, titreOriginal: '進撃の巨人' });
+    expect(filmDepuisTmdb({ id: 2, title: 'Vice-versa', genres: [{ id: 16 }], original_language: 'en', release_date: '2015-06-17', vote_count: 10, vote_average: 7.9 }).animeJaponais).toBeUndefined();
+  });
+  it('OMDb : genre Animation et pays Japon', () => {
+    expect(filmDepuisOmdb({ Title: 'Spirited Away', Year: '2001', imdbID: 'tt0245429', imdbRating: '8.6', Genre: 'Animation, Adventure, Family', Country: 'Japan', Type: 'movie' }).animeJaponais).toBe(true);
+    expect(filmDepuisOmdb({ Title: 'Inception', Year: '2010', imdbID: 'tt1375666', imdbRating: '8.8', Genre: 'Action', Country: 'United States', Type: 'movie' }).animeJaponais).toBeUndefined();
+  });
+});

@@ -570,12 +570,48 @@
     "message": "1 épisode noté"
   },
   "mentions": {
-    "message": "Verdict n’est affilié ni à IMDb, ni à OMDb, ni à TMDB. Les notes IMDb proviennent de l’API OMDb. Ce produit utilise l’API TMDB mais n’est ni approuvé ni certifié par TMDB."
+    "message": "Verdict n’est affilié ni à IMDb, ni à OMDb, ni à TMDB, ni à AniList. Les notes IMDb proviennent de l’API OMDb, les notes d’animés de l’API publique d’AniList. Ce produit utilise l’API TMDB mais n’est ni approuvé ni certifié par TMDB."
   },
   "pastillesProvisoires": {
     "message": "Pastilles pour cette visite seulement"
   },
   "garderSurCeSite": {
     "message": "Garder sur ce site"
+  },
+  "noteAnilist": {
+    "message": "Note AniList $NOTE$",
+    "placeholders": {
+      "note": {
+        "content": "$1"
+      }
+    }
+  },
+  "anilistSaison": {
+    "message": "AniList, saison $N$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "votants": {
+    "message": "$N$ votants",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "voirAnilist": {
+    "message": "Voir sur AniList"
+  },
+  "anilistTitre": {
+    "message": "Notes AniList pour les animés"
+  },
+  "anilistAide": {
+    "message": "Note de la saison vue sur la page, sans clé. Désactivé : les animés sont cherchés comme des séries."
+  },
+  "erreur_quota_anilist": {
+    "message": "AniList demande de ralentir : réessayez dans une minute."
   }
 }

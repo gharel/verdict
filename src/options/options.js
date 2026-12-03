@@ -155,6 +155,9 @@ async function preparerAffichage() {
   const series = /** @type {HTMLInputElement} */ ($('series'));
   series.checked = reglages.series;
   series.addEventListener('change', () => chrome.storage.local.set({ series: series.checked }));
+  const anilist = /** @type {HTMLInputElement} */ ($('anilist'));
+  anilist.checked = reglages.anilist;
+  anilist.addEventListener('change', () => chrome.storage.local.set({ anilist: anilist.checked }));
 
   const champs = /** @type {HTMLInputElement[]} */ ([...document.querySelectorAll('[data-seuil]')]);
   for (const c of champs) c.value = ecrireNombre(reglages.seuils[/** @type {'orange' | 'jaune' | 'vert'} */ (c.dataset.seuil)]);

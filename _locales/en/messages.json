@@ -570,12 +570,48 @@
     "message": "1 rated episode"
   },
   "mentions": {
-    "message": "Verdict is not affiliated with IMDb, OMDb or TMDB. IMDb ratings come from the OMDb API. This product uses the TMDB API but is not endorsed or certified by TMDB."
+    "message": "Verdict is not affiliated with IMDb, OMDb, TMDB or AniList. IMDb ratings come from the OMDb API, anime ratings from the public AniList API. This product uses the TMDB API but is not endorsed or certified by TMDB."
   },
   "pastillesProvisoires": {
     "message": "Badges for this visit only"
   },
   "garderSurCeSite": {
     "message": "Keep on this site"
+  },
+  "noteAnilist": {
+    "message": "AniList rating $NOTE$",
+    "placeholders": {
+      "note": {
+        "content": "$1"
+      }
+    }
+  },
+  "anilistSaison": {
+    "message": "AniList, season $N$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "votants": {
+    "message": "$N$ ratings",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "voirAnilist": {
+    "message": "View on AniList"
+  },
+  "anilistTitre": {
+    "message": "AniList ratings for anime"
+  },
+  "anilistAide": {
+    "message": "Rating of the season shown on the page, no key needed. Off: anime are looked up as TV series."
+  },
+  "erreur_quota_anilist": {
+    "message": "AniList asks to slow down: try again in a minute."
   }
 }

@@ -1,7 +1,7 @@
 // Service worker : seul endroit qui appelle le réseau et lit les clés (AGENTS.md, Règles).
 import { ErreurVerdict } from '../shared/erreurs.js';
 import { modeSources } from '../shared/cles.js';
-import { creerCache, cleDemande, cleSaison, DUREES } from '../shared/cache.js';
+import { creerCache, cleAnime, cleDemande, cleSaison, dureeAnime, DUREES } from '../shared/cache.js';
 import { creerQuota } from '../shared/quota.js';
 import { lireSelection } from '../shared/titres.js';
 import { lireReglages } from '../shared/reglages.js';
@@ -9,12 +9,15 @@ import { langue } from '../shared/i18n.js';
 import { FICHIERS_PASTILLES, ID_SCRIPT, motifOrigine, scriptsPastilles } from '../shared/pastilles.js';
 import { clientOmdb, clientTmdb } from './sources.js';
 import { noteSaison, rechercher } from './recherche.js';
+import { animeParId, chercherAnime, clientAnilist } from './anilist.js';
 import { doitVerifier, lireRelease, nouvelleVersion, URL_DERNIERE } from '../shared/mise-a-jour.js';
 
 const stockage = chrome.storage.local;
 const cache = creerCache({ stockage });
 const quota = creerQuota({ stockage });
 const MENU = 'chercher-la-note';
+/** Un seul client pour tout le service worker : les demandes simultanées partent ensemble (spec 007). */
+const anilist = clientAnilist(fetch.bind(globalThis));
 
 /** @returns {Promise<{ omdb?: string, tmdb?: string }>} */
 async function lireCles() {
@@ -46,7 +49,7 @@ function nettoyer(d) {
     autresTitres: Array.isArray(d?.autresTitres) ? d.autresTitres.slice(0, 5).map(chaine).filter(Boolean) : undefined,
     annee: Number.isInteger(d?.annee) ? d.annee : undefined,
     imdbId: typeof d?.imdbId === 'string' && /^tt\d{5,10}$/.test(d.imdbId) ? d.imdbId : undefined,
-    type: ['film', 'serie', 'inconnu'].includes(d?.type) ? d.type : undefined,
+    type: ['film', 'serie', 'anime', 'inconnu'].includes(d?.type) ? d.type : undefined,
     saison: Number.isInteger(d?.saison) && d.saison > 0 && d.saison < 100 ? d.saison : undefined,
   };
 }
@@ -78,18 +81,46 @@ async function saison(serie, numero, cles, mode) {
   return n;
 }
 
-/** @param {import('./recherche.js').Demande} demande */
+/**
+ * Animé sur AniList, gardé 7 jours (1 jour s'il est en cours de diffusion ou introuvable).
+ * @param {{ titre?: string, autresTitres?: string[], annee?: number, saison?: number }} demande
+ */
+function anime(demande) {
+  return cache.obtenir(cleAnime(demande), () => chercherAnime(demande, anilist), dureeAnime);
+}
+
+/** @param {any} demande */
 async function chercher(demande) {
+  const { series, anilist: avecAnilist } = await lireReglages(stockage);
+  /** @type {any} */
+  let parAnilist = null;
+  if (demande.type === 'anime') {
+    if (avecAnilist) {
+      try {
+        parAnilist = await anime(demande);
+        if (parAnilist.etat !== 'introuvable') return parAnilist;
+      } catch (e) {
+        parAnilist = { etat: 'erreur', motif: motif(e) };
+      }
+    }
+    // Repli : l'animé est cherché comme une série sur IMDb et TMDB.
+    demande = { ...demande, type: 'serie' };
+  }
   const cles = await lireCles();
   const mode = modeSources(cles);
-  if (!mode) return { etat: 'erreur', motif: 'sans-cle' };
-  const { series } = await lireReglages(stockage);
+  if (!mode) return parAnilist ?? { etat: 'erreur', motif: 'sans-cle' };
   const type = typeCherche(demande, series);
-  if (!type) return { etat: 'introuvable', horsReglage: true };
+  if (!type) return parAnilist ?? { etat: 'introuvable', horsReglage: true };
   const { saison: numero, ...sansSaison } = demande;
   const precise = { ...sansSaison, type };
   try {
     const r = await cache.obtenir(cleDemande(precise, mode), () => rechercher(precise, clients(cles)));
+    if (r.etat === 'trouve' && r.film.animeJaponais && avecAnilist && !parAnilist) {
+      // Reconnu par TMDB ou OMDb comme animation japonaise : la note d'AniList, si la fiche est sûre.
+      const titres = [r.film.titreOriginal, demande.titre, demande.titreOriginal].filter(Boolean);
+      const a = await anime({ titre: r.film.titre, autresTitres: titres, annee: numero ? undefined : r.film.annee ?? undefined, saison: numero }).catch(() => null);
+      if (a?.etat === 'trouve') return a;
+    }
     if (r.etat !== 'trouve' || r.film.type !== 'serie' || !numero) return r;
     // Saison vue sur la page : sa note accompagne la note globale.
     const n = await saison(r.film, numero, cles, mode).catch(() => null);
@@ -127,6 +158,17 @@ async function saisons(serie) {
  * @param {import('./recherche.js').Candidat} candidat
  */
 async function retenir(demande, candidat) {
+  if (candidat?.source === 'anilist') {
+    try {
+      const r = await animeParId(Number(candidat.id), demande.saison, anilist);
+      if (r.etat === 'trouve') await cache.ecrire(cleAnime(demande), r, dureeAnime(r));
+      return r;
+    } catch (e) {
+      return { etat: 'erreur', motif: motif(e) };
+    }
+  }
+  // Animé cherché en repli comme une série : même clé de cache que dans chercher().
+  if (demande.type === 'anime') demande = { ...demande, type: 'serie' };
   const cles = await lireCles();
   const mode = modeSources(cles);
   if (!mode) return { etat: 'erreur', motif: 'sans-cle' };

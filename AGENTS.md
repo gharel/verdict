@@ -6,7 +6,7 @@ Les demandes explicites de l'utilisateur priment sur ce document.
 
 ## État du projet
 
-**Versions 0.1 à 1.0 livrées le 3 décembre 2026** (specs 001 à 006) : clés, recherche TMDB et OMDb avec cache et quota, mode liste, menu contextuel ; détection générique (« Titre (année) », affiches) ; mode pastilles par site (`registerContentScripts`, autorisations facultatives), seuils et atténuation ; adaptateurs dédiés et domaines changeants ; séries avec note globale et notes par saison (pas de suivi des épisodes) ; 1.0 : page d'installation, Release automatique, avis de nouvelle version, anglais. Prochaine étape : à définir avec l'utilisateur. Validés : nom Verdict, deux clés (TMDB, OMDb) dont une seule suffit, distribution par zip seulement, marque neutre de shadcn, films d'abord et séries en 0.5, sites à adaptateur dédié (§ 3 du plan).
+**Versions 0.1 à 1.1 livrées les 3 et 4 décembre 2026** (specs 001 à 007) : clés, recherche TMDB et OMDb avec cache et quota, mode liste, menu contextuel ; détection générique (« Titre (année) », affiches) ; mode pastilles par site (`registerContentScripts`, autorisations facultatives), seuils et atténuation ; adaptateurs dédiés et domaines changeants ; séries avec note globale et notes par saison (pas de suivi des épisodes) ; 1.0 : page d'installation, Release automatique, avis de nouvelle version, anglais ; 1.1 : animés (adaptateur Madara, note AniList par saison, ADR 0005). Prochaine étape : à définir avec l'utilisateur. Validés : nom Verdict, deux clés (TMDB, OMDb) dont une seule suffit, distribution par zip seulement, marque neutre de shadcn, films d'abord et séries en 0.5, sites à adaptateur dédié (§ 3 du plan).
 
 ## Le produit
 
@@ -16,7 +16,7 @@ Une extension Manifest V3 pour Brave (et tout navigateur Chromium, ordinateur se
 
 ```
 manifest.json
-src/background/      Service worker : appels TMDB et OMDb, cache, quota, vérification de version
+src/background/      Service worker : appels TMDB, OMDb et AniList (anilist.js, requêtes groupées), cache, quota, vérification de version
 src/content/         Scripts CLASSIQUES (IIFE, aucun import) : detection.js (adaptateurs, détection générique, expose globalThis.__verdict) et pastilles.js (mode pastilles)
 src/popup/           Mode liste
 src/options/         Clés, mode par défaut, seuils, sites autorisés
@@ -64,14 +64,15 @@ Test automatisé dans Chromium (Playwright) : `--load-extension` exige `ignoreDe
 ## Règles de l'extension
 
 - **Manifest V3**, JavaScript en modules ES **sans étape de build**, types en JSDoc. npm ne sert qu'aux outils.
-- **Permissions minimales** : `storage`, `activeTab`, `scripting`, `contextMenus`, `alarms`. Accès réseau limité à `api.themoviedb.org`, `www.omdbapi.com` et `api.github.com` (une requête par jour pour la version, ADR 0004, désactivable). Le mode pastille demande l'accès **site par site** (`optional_host_permissions`, au moment où l'utilisateur l'active) ; « tous les sites » seulement sur demande explicite. Toute nouvelle permission = un ADR.
+- **Permissions minimales** : `storage`, `activeTab`, `scripting`, `contextMenus`, `alarms`. Accès réseau limité à `api.themoviedb.org`, `www.omdbapi.com`, `graphql.anilist.co` (animés, sans clé, ADR 0005, désactivable) et `api.github.com` (une requête par jour pour la version, ADR 0004, désactivable). Le mode pastille demande l'accès **site par site** (`optional_host_permissions`, au moment où l'utilisateur l'active) ; « tous les sites » seulement sur demande explicite. Toute nouvelle permission = un ADR.
 - **Réseau uniquement dans le service worker**. Les scripts de contenu n'appellent aucune API et ne voient jamais les clés.
 - **Clés** : saisies par l'utilisateur, gardées dans `chrome.storage.local`, jamais dans le dépôt, les journaux ni les messages d'erreur. L'extension marche avec une seule clé (ADR 0002).
-- **Cache** : 7 jours par film, 1 jour pour « introuvable », requêtes identiques regroupées ; quota OMDb compté et affiché.
+- **Cache** : 7 jours par film, 1 jour pour « introuvable » (et pour un animé en cours de diffusion), requêtes identiques regroupées ; quota OMDb compté et affiché. AniList : 25 requêtes par minute au plus, demandes simultanées groupées en une requête GraphQL.
+- **Animés** : type `anime` posé par l'adaptateur (Madara, reconnu aussi à sa structure) ; une fiche AniList par saison, note `averageScore` / 10 ; repli sur la recherche de série si AniList ne trouve pas.
 - **Correspondance** : un film n'est retenu que si la correspondance est sûre (titre proche, année à un an près) ; sinon gris « à confirmer », jamais de note posée au hasard.
 - **Sites** : un adaptateur se reconnaît par le nom du site **sans l'extension du domaine** (Flemmix et Wiflix en changent souvent) ; jamais de domaine complet écrit en dur dans la détection. Un adaptateur cassé retombe sur la détection générique, sans erreur visible.
 - **Pages hôtes** : pastilles dans un **Shadow DOM**, aucun style global injecté, aucune modification de la mise en page ; `MutationObserver` limité et `IntersectionObserver` pour ne chercher que les films visibles. Toujours retirable proprement.
-- **Aucune ressource distante** à l'exécution (police, icône, script), aucune télémétrie, aucun `eval`. Seuls titre et année partent vers TMDB et OMDb.
+- **Aucune ressource distante** à l'exécution (police, icône, script), aucune télémétrie, aucun `eval`. Seuls titre et année partent vers TMDB, OMDb et AniList.
 - **Code couleur** : seuils par défaut 5, 7, 8, modifiables ; le chiffre est toujours écrit dans la pastille ; texte foncé sur orange et jaune, blanc sur rouge et vert, contraste 4,5:1.
 
 ## Interface

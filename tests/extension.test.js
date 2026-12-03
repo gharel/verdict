@@ -17,10 +17,10 @@ function sources(dossier = 'src') {
 }
 
 describe('manifeste', () => {
-  it('Manifest V3, permissions limitées (specs 001 et 006)', () => {
+  it('Manifest V3, permissions limitées (specs 001, 006 et 007)', () => {
     expect(manifeste.manifest_version).toBe(3);
     expect(manifeste.permissions.sort()).toEqual(['activeTab', 'alarms', 'contextMenus', 'scripting', 'storage']);
-    expect(manifeste.host_permissions.sort()).toEqual(['https://api.github.com/*', 'https://api.themoviedb.org/*', 'https://www.omdbapi.com/*']);
+    expect(manifeste.host_permissions.sort()).toEqual(['https://api.github.com/*', 'https://api.themoviedb.org/*', 'https://graphql.anilist.co/*', 'https://www.omdbapi.com/*']);
     expect(manifeste.content_scripts).toBeUndefined();
     expect(manifeste.version).toBe(JSON.parse(lire('package.json')).version);
   });

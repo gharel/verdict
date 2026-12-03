@@ -7,7 +7,7 @@
  * qui vit dans le monde isolé de l'extension : la page ne le voit pas.
  */
 (() => {
-  const VERSION = 5;
+  const VERSION = 6;
   if (globalThis.__verdict?.version === VERSION) return;
 
   const ANNEE_MAX = new Date().getFullYear() + 2;
@@ -82,6 +82,53 @@
     return { titre: titre || brut, saison, serie };
   }
 
+  /* ---------- Animés (spec 007) ---------- */
+
+  const LANGUES_ANIME = /\s*[([]\s*(?:vf|vostfr|vosta|vo|jap|jp|cn|kr|multi)\s*[)\]]/gi;
+  const SAISONS_ANIME = [
+    /\s+(\d{1,2})(?:st|nd|rd|th)\s+season$/i,
+    /\s*[-–:,]?\s*\b(?:saison|season)\s+(\d{1,2})$/i,
+    /\s+S(\d{1,2})$/,
+    /\s*第(\d{1,2})期$/,
+  ];
+
+  /**
+   * Titre d'animé tel que l'écrivent les sites : « Magic Knight Rayearth (2026) (VF) » → titre, année ;
+   * « Tantei wa mou, Shindeiru. 2 » → titre et saison 2. `complet` garde la saison (titre de la fiche AniList de suite).
+   * « Part 2 » reste dans le titre : sur AniList, c'est le nom de la fiche.
+   * @param {string} brut
+   * @returns {{ titre: string, complet: string, annee?: number, saison?: number }}
+   */
+  function titreAnime(brut) {
+    let complet = texte(brut).replace(LANGUES_ANIME, '').trim();
+    let annee;
+    const a = complet.match(/\s*\((\d{4})\)/);
+    if (a && anneeValide(a[1])) {
+      annee = anneeValide(a[1]);
+      complet = (complet.slice(0, a.index) + complet.slice(a.index + a[0].length)).trim();
+    }
+    let titre = complet;
+    let saison;
+    for (const motif of SAISONS_ANIME) {
+      const m = titre.match(motif);
+      if (m && m.index > 0) {
+        saison = Number(m[1]);
+        titre = titre.slice(0, m.index);
+        break;
+      }
+    }
+    if (!saison) {
+      // « … 2 » final, sauf « Kaiju No. 8 », « Vol. 2 » ou « Mob Psycho 100 ».
+      const m = titre.match(/^(.*\p{L}.*?)\s+(\d{1,2})$/u);
+      if (m && Number(m[2]) >= 2 && Number(m[2]) <= 30 && !/(?:^|\s)(?:no|nr|n°|vol|ep|part|cour|#)\.?$/i.test(m[1])) {
+        saison = Number(m[2]);
+        titre = m[1];
+      }
+    }
+    titre = titre.replace(/[\s\-–—:,|]+$/, '').trim() || complet;
+    return { titre, complet, annee, saison: saison && saison > 1 ? saison : undefined };
+  }
+
   const CHEMIN_SERIE = /(?:^|[/-])s[ée]ries?(?:[/-]|$)|(?:^|\/)(?:tv|tv-shows?|shows?)(?:\/|$)/i;
   const CHEMIN_FILM = /(?:^|[/-])(?:films?|movies?)(?:[/-]|$)/i;
 
@@ -148,7 +195,7 @@
    * @typedef {{
    *   titre: string, titreOriginal?: string, autresTitres?: string[], annee?: number, imdbId?: string,
    *   affiche?: string, source: string, ancre?: Element | null, carte?: Element | null,
-   *   autres?: Element[], type?: 'film' | 'serie' | 'inconnu', saison?: number,
+   *   autres?: Element[], type?: 'film' | 'serie' | 'anime' | 'inconnu', saison?: number,
    * }} Film
    */
 
@@ -165,7 +212,7 @@
       const indices = indicesSerie(film.titre);
       film.titre = indices.titre;
       film.saison ??= indices.saison;
-      if (indices.serie && film.type !== 'film') film.type = 'serie';
+      if (indices.serie && film.type !== 'film' && film.type !== 'anime') film.type = 'serie';
       // Deux saisons d'une même série restent deux lignes (chacune sa note de saison).
       const cle = cleTitre(film.titre) + (film.saison ? `#${film.saison}` : '');
       if (!cle) return;
@@ -179,6 +226,7 @@
         existant.affiche ??= film.affiche;
         existant.titreOriginal ??= film.titreOriginal;
         if (!existant.type || existant.type === 'inconnu') existant.type = film.type;
+        if (film.autresTitres) existant.autresTitres = [...new Set([...(existant.autresTitres ?? []), ...film.autresTitres])].slice(0, 5);
         // Même film cité ailleurs (grille et colonne latérale) : chaque titre aura sa pastille.
         const a = film.ancre;
         const b = existant.ancre;
@@ -397,9 +445,57 @@
       };
     });
 
+  // Thème WordPress « Madara » (voiranime…), relevé le 3 décembre 2026 : cartes .page-item-detail.video
+  // (titre en .post-title a, suffixes (VF), (JAP), saison en fin de titre), fiche .profile-manga (titre en
+  // .post-title h1, titres romaji, anglais, japonais et date de début dans .summary-heading / .summary-content).
+  const madara = (doc) => {
+    const films = tous(doc, '.page-item-detail .post-title a').map((a) => {
+      const carte = a.closest('.page-item-detail');
+      const t = titreAnime(contenu(a));
+      return {
+        titre: t.titre,
+        annee: t.annee,
+        saison: t.saison,
+        autresTitres: t.complet !== t.titre ? [t.complet] : undefined,
+        type: /** @type {const} */ ('anime'),
+        ancre: a,
+        carte: carte?.querySelector('.item-thumb') ?? null,
+      };
+    });
+    const h1 = doc.querySelector('.profile-manga .post-title h1');
+    if (h1) {
+      /** @type {Record<string, string>} */
+      const infos = {};
+      for (const item of tous(doc, '.post-content_item')) {
+        const cle = contenu(item.querySelector('.summary-heading')).toLowerCase();
+        if (cle && !(cle in infos)) infos[cle] = contenu(item.querySelector('.summary-content'));
+      }
+      const t = titreAnime(contenu(h1));
+      const romaji = infos.romaji ? titreAnime(infos.romaji) : null;
+      const anglais = infos.english ? titreAnime(infos.english) : null;
+      const autres = [romaji?.complet, anglais?.complet, infos.native, t.complet].filter((x) => x && x !== t.titre);
+      films.push({
+        titre: t.titre,
+        annee: t.annee ?? anneeDe(infos['start date'], infos['date de début'], infos['date de sortie']),
+        saison: t.saison ?? romaji?.saison ?? anglais?.saison,
+        autresTitres: autres.length ? [...new Set(autres)].slice(0, 5) : undefined,
+        type: /** @type {const} */ ('anime'),
+        ancre: h1,
+        carte: null,
+      });
+    }
+    return films;
+  };
+  SITES.voiranime = madara;
+
+  /** Thème Madara reconnu à sa structure, côté animés (les sites de mangas sont hors périmètre). @param {Document} doc */
+  const estMadaraAnime = (doc) =>
+    Boolean(doc.querySelector('.page-item-detail.video .post-title a')) ||
+    (Boolean(doc.querySelector('.profile-manga .post-title h1')) && tous(doc, '.summary-heading').some((h) => /^(romaji|native)$/i.test(contenu(h))));
+
   /** @param {Document} doc @param {(f: Film) => void} ajouter */
   function lireSite(doc, ajouter) {
-    const adaptateur = SITES[cleSite(doc.location?.hostname ?? '')];
+    const adaptateur = SITES[cleSite(doc.location?.hostname ?? '')] ?? (estMadaraAnime(doc) ? madara : undefined);
     if (!adaptateur) return;
     try {
       for (const f of adaptateur(doc)) {
@@ -445,6 +541,8 @@
       if (estVerdict(img)) continue;
       const alt = texte(img.getAttribute('alt') ?? '');
       if (alt.length < 2 || alt.length > 100) continue;
+      // Nom de fichier en guise de texte : « thumb_6aad039cc88d3 ».
+      if (!/\s/.test(alt) && (alt.includes('_') || /[0-9a-f]{8,}/i.test(alt))) continue;
       const rect = img.getBoundingClientRect?.();
       const largeur = rect?.width || Number(img.getAttribute('width')) || 0;
       const hauteur = rect?.height || Number(img.getAttribute('height')) || 0;
@@ -517,5 +615,5 @@
     return true;
   }
 
-  globalThis.__verdict = { version: VERSION, nomSite, cleSite, sites: Object.keys(SITES), titreAnnee, indicesSerie, detecter, detecterPourPopup, reperer };
+  globalThis.__verdict = { version: VERSION, nomSite, cleSite, sites: Object.keys(SITES), titreAnnee, titreAnime, indicesSerie, detecter, detecterPourPopup, reperer };
 })();

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { cleDemande, creerCache, DUREES } from '../src/shared/cache.js';
+import { cleAnime, cleDemande, creerCache, dureeAnime, DUREES } from '../src/shared/cache.js';
 import { creerQuota } from '../src/shared/quota.js';
 import { stockageFactice } from './stockage-factice.js';
 
@@ -96,5 +96,27 @@ describe('quota OMDb', () => {
     const quota = creerQuota({ stockage: stockageFactice() });
     await quota.epuiser();
     await expect(quota.consommer()).rejects.toMatchObject({ motif: 'quota' });
+  });
+});
+
+describe('cache des animés (spec 007)', () => {
+  it('clé commune à tous les modes, saison comprise', () => {
+    expect(cleAnime({ titre: 'Tensei Shitara Ken Deshita', saison: 2 })).toBe('anime:tensei shitara ken deshita||2');
+    expect(cleAnime({ titre: 'Magic Knight Rayearth', annee: 2026 })).toBe('anime:magic knight rayearth|2026|');
+  });
+
+  it('7 jours, 1 jour pour un animé en cours ou introuvable', () => {
+    expect(dureeAnime({ etat: 'trouve', film: { enCours: false } })).toBe(DUREES.trouve);
+    expect(dureeAnime({ etat: 'trouve', film: { enCours: true } })).toBe(DUREES.introuvable);
+    expect(dureeAnime({ etat: 'introuvable' })).toBe(DUREES.introuvable);
+    expect(dureeAnime({ etat: 'erreur' })).toBeUndefined();
+  });
+
+  it('compté et vidé avec le reste', async () => {
+    const stockage = stockageFactice();
+    const cache = creerCache({ stockage });
+    await cache.obtenir(cleAnime({ titre: 'Dandadan' }), async () => ({ etat: 'trouve', film: { enCours: true } }), dureeAnime);
+    expect(await cache.compter()).toBe(1);
+    expect(await cache.vider()).toBe(1);
   });
 });

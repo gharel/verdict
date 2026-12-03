@@ -3,8 +3,8 @@ import { normaliser } from './titres.js';
 const JOUR = 24 * 60 * 60 * 1000;
 /** Durée de vie d'un résultat selon son état ; les erreurs ne sont jamais gardées. */
 export const DUREES = Object.freeze({ trouve: 7 * JOUR, incertain: JOUR, introuvable: JOUR });
-/** Préfixes des entrées du cache : films (0.1), séries, type inconnu et saisons (0.5). */
-const PREFIXES = ['film:', 'serie:', 'tout:', 'saison:'];
+/** Préfixes des entrées du cache : films (0.1), séries, type inconnu et saisons (0.5), animés AniList (1.1). */
+const PREFIXES = ['film:', 'serie:', 'tout:', 'saison:', 'anime:'];
 /** @param {string} c */
 const estDuCache = (c) => PREFIXES.some((p) => c.startsWith(p));
 /** @param {string | undefined} type */
@@ -20,6 +20,23 @@ export function cleDemande(demande, mode) {
   if (demande.imdbId) return `${p}${mode}:${demande.imdbId}`;
   if (demande.tmdbId) return `${p}${mode}:tmdb${demande.tmdbId}`;
   return `${p}${mode}:${normaliser(demande.titre ?? '')}|${demande.annee ?? ''}`;
+}
+
+/**
+ * Clé d'un animé cherché sur AniList (sans clé, donc commune à tous les modes de sources).
+ * @param {{ titre?: string, annee?: number, saison?: number }} demande
+ */
+export function cleAnime(demande) {
+  return `anime:${normaliser(demande.titre ?? '')}|${demande.annee ?? ''}|${demande.saison ?? ''}`;
+}
+
+/**
+ * Durée de vie d'un résultat AniList : 1 jour pour un animé en cours de diffusion, comme pour « introuvable ».
+ * @param {{ etat: string, film?: { enCours?: boolean } }} resultat
+ */
+export function dureeAnime(resultat) {
+  if (resultat.etat === 'trouve') return resultat.film?.enCours ? DUREES.introuvable : DUREES.trouve;
+  return DUREES[/** @type {keyof typeof DUREES} */ (resultat.etat)];
 }
 
 /**
@@ -76,8 +93,9 @@ export function creerCache({ stockage, maintenant = Date.now }) {
      * Résultat gardé, ou calculé puis gardé selon son état.
      * @param {string} cle
      * @param {() => Promise<{ etat: string }>} calculer
+     * @param {(resultat: any) => number | undefined} [duree] Durée selon le résultat (par défaut selon son état)
      */
-    obtenir(cle, calculer) {
+    obtenir(cle, calculer, duree = (r) => DUREES[/** @type {keyof typeof DUREES} */ (r.etat)]) {
       const deja = enCours.get(cle);
       if (deja) return deja;
       const promesse = (async () => {
@@ -85,8 +103,8 @@ export function creerCache({ stockage, maintenant = Date.now }) {
           const garde = await lire(cle);
           if (garde) return garde;
           const resultat = await calculer();
-          const duree = DUREES[/** @type {keyof typeof DUREES} */ (resultat.etat)];
-          if (duree) await ecrire(cle, resultat, duree);
+          const pendant = duree(resultat);
+          if (pendant) await ecrire(cle, resultat, pendant);
           return resultat;
         } finally {
           enCours.delete(cle);

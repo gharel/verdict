@@ -21,6 +21,7 @@ const etat = {
   filtre: 0,
   /** @type {'tout' | 'film' | 'serie'} */ type: 'tout',
   series: true,
+  anilist: true,
   /** @type {string | null} */ mode: null,
   seuils: { orange: 5, jaune: 7, vert: 8 },
   /** @type {{ id: number, origine: string, hote: string } | null} */ onglet: null,
@@ -127,13 +128,24 @@ function meta(ligne) {
   else if (r.etat === 'trouve') {
     const f = r.film;
     if (f.source === 'tmdb') morceaux.push(t('etiquetteTmdb'));
+    if (f.source === 'anilist') {
+      morceaux.push(f.saisonAnime ? t('anilistSaison', String(f.saisonAnime)) : 'AniList');
+      if (f.votes) morceaux.push(t('votants', ecrireEntier(f.votes)));
+    }
     if (f.rottenTomatoes !== null) morceaux.push(`RT ${f.rottenTomatoes}${ESPACE_FINE}%`);
     if (f.metacritic !== null) morceaux.push(`Metacritic ${f.metacritic}`);
     if (f.note === null) morceaux.push(t('sansNote'));
   } else if (r.etat === 'incertain') morceaux.push(t('aConfirmer'));
-  else if (r.etat === 'introuvable') morceaux.push(t('introuvable', etat.mode === 'tmdb' ? 'TMDB' : etat.mode === 'omdb' ? 'OMDb' : 'TMDB, OMDb'));
+  else if (r.etat === 'introuvable') {
+    const cles = etat.mode === 'tmdb' ? 'TMDB' : etat.mode === 'omdb' ? 'OMDb' : etat.mode ? 'TMDB, OMDb' : '';
+    const sources = ligne.demande.type === 'anime' && etat.anilist ? ['AniList', cles] : [cles || 'TMDB, OMDb'];
+    morceaux.push(t('introuvable', sources.filter(Boolean).join(', ')));
+  }
   return morceaux.filter(Boolean).join(' · ');
 }
+
+/** Libellé de la note selon sa source. @type {Record<string, string>} */
+const NOTE_PAR_SOURCE = { imdb: 'noteImdb', tmdb: 'noteTmdb', anilist: 'noteAnilist' };
 
 /** @param {Ligne} ligne */
 function pastille(ligne) {
@@ -141,7 +153,7 @@ function pastille(ligne) {
   if (!r) return creer('span', { class: 'note note--attente', 'aria-label': t('noteEnAttente'), texte: '0,0' });
   const note = r.etat === 'trouve' ? r.film.note : null;
   const couleur = couleurNote(note, etat.seuils);
-  const libelle = note === null ? t('sansNote') : t(r.film.source === 'tmdb' ? 'noteTmdb' : 'noteImdb', formaterNote(note, LANGUE));
+  const libelle = note === null ? t('sansNote') : t(NOTE_PAR_SOURCE[r.film.source] ?? 'noteImdb', formaterNote(note, LANGUE));
   return creer('span', { class: `note note--${couleur}`, 'aria-label': libelle, title: libelle, texte: formaterNote(note, LANGUE) });
 }
 
@@ -526,6 +538,7 @@ async function demarrer() {
   const { filtre = 0, filtreType = 'tout' } = await chrome.storage.local.get(['filtre', 'filtreType']);
   etat.filtre = Number(filtre) || 0;
   etat.series = reglages.series;
+  etat.anilist = reglages.anilist;
   etat.type = reglages.series && (filtreType === 'film' || filtreType === 'serie') ? filtreType : 'tout';
   for (const b of document.querySelectorAll('[data-type]')) {
     b.addEventListener('click', () => {
@@ -543,11 +556,14 @@ async function demarrer() {
   });
 
   const info = await afficherPied();
-  if (!info.mode) return afficherVide('sansCle');
+  // Sans clé, seuls les animés ont une note (AniList, spec 007).
+  const sansCle = !info.mode;
+  if (sansCle && !reglages.anilist) return afficherVide('sansCle');
 
   const selection = await lireSelectionEnAttente();
   let demandes;
   if (selection) {
+    if (sansCle) return afficherVide('sansCle');
     demandes = [selection];
     $('compte').textContent = t('selectionCherchee');
   } else {
@@ -555,6 +571,10 @@ async function demarrer() {
     if (!page || !etat.onglet) return afficherVide('pageInterdite');
     await preparerModes(reglages);
     demandes = page.demandes;
+    if (sansCle) {
+      demandes = demandes.filter((/** @type {any} */ d) => d.type === 'anime');
+      if (!demandes.length) return afficherVide('sansCle');
+    }
   }
   if (!demandes.length) return afficherVide('aucunFilm');
 

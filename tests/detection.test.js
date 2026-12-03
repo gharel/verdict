@@ -148,3 +148,57 @@ describe('Flemmix, structure réelle (0.5)', () => {
     expect(films.every((f) => !/flemmix/i.test(f.titre))).toBe(true);
   });
 });
+
+describe('animés, thème Madara (spec 007)', () => {
+  it.each([
+    ['Shin Tennis no Ouji-sama: U-17 WORLD CUP S2', { titre: 'Shin Tennis no Ouji-sama: U-17 WORLD CUP', saison: 2 }],
+    ['Tantei wa mou, Shindeiru. 2', { titre: 'Tantei wa mou, Shindeiru.', saison: 2 }],
+    ['Magic Knight Rayearth (2026) (VF)', { titre: 'Magic Knight Rayearth', annee: 2026, saison: undefined }],
+    ['Paw and Palaces (JAP)', { titre: 'Paw and Palaces', saison: undefined }],
+    ['Kikansha no Mahou wa Tokubetsu desu 2nd Season', { titre: 'Kikansha no Mahou wa Tokubetsu desu', saison: 2 }],
+    ["A Returner's Magic Should be Special Season 2", { titre: "A Returner's Magic Should be Special", saison: 2 }],
+    ['Spy x Family Saison 3 (VOSTFR)', { titre: 'Spy x Family', saison: 3 }],
+    ['帰還者の魔法は特別です 第2期', { titre: '帰還者の魔法は特別です', saison: 2 }],
+    ['Kaiju No. 8', { titre: 'Kaiju No. 8', saison: undefined }],
+    ['Mob Psycho 100', { titre: 'Mob Psycho 100', saison: undefined }],
+    ['86', { titre: '86', saison: undefined }],
+    ['Shingeki no Kyojin: The Final Season Part 2', { titre: 'Shingeki no Kyojin: The Final Season Part 2', saison: undefined }],
+  ])('%s', (brut, attendu) => {
+    expect(v.titreAnime(brut)).toMatchObject(attendu);
+  });
+
+  it('accueil : titres nettoyés, saisons, doublons VF et VOSTFR fusionnés, type animé', () => {
+    const films = v.detecter(charger('madara.html', 'https://voiranime.cx/'));
+    expect(films.map((f) => [f.titre, f.annee, f.saison])).toEqual([
+      ['A Returner’s Magic Should Be Special', undefined, 2],
+      ['Shin Tennis no Ouji-sama: U-17 WORLD CUP', undefined, 2],
+      ['Tensei Shitara Ken Deshita', undefined, 2],
+      ['Paw and Palaces', undefined, undefined],
+      ['Magic Knight Rayearth', 2026, undefined],
+      ['Tantei wa mou, Shindeiru.', undefined, 2],
+      ['DARK MACHINE: The Animation', undefined, undefined],
+      ['Kaiju No. 8', undefined, undefined],
+    ]);
+    expect(films.every((f) => f.type === 'anime' && f.source === 'site')).toBe(true);
+    expect(films[2].autresTitres).toEqual(['Tensei Shitara Ken Deshita 2']);
+  });
+
+  it('reconnu par sa structure sur un autre site, sans les noms de fichiers des vignettes', () => {
+    const films = v.detecter(charger('madara.html', 'https://animes.example/'));
+    expect(films).toHaveLength(8);
+    expect(films.some((f) => /thumb_/.test(f.titre))).toBe(false);
+  });
+
+  it('fiche : titres romaji, anglais, japonais et année de début', () => {
+    const [f, ...reste] = v.detecter(charger('madara-fiche.html', 'https://animes.example/anime/x/'));
+    expect(reste).toEqual([]);
+    expect(f).toMatchObject({ titre: 'A Returner’s Magic Should Be Special', annee: 2026, saison: 2, type: 'anime' });
+    expect(f.autresTitres).toEqual([
+      'Kikansha no Mahou wa Tokubetsu desu 2nd Season',
+      "A Returner's Magic Should be Special Season 2",
+      '帰還者の魔法は特別です 第2期',
+      'A Returner’s Magic Should Be Special 2',
+    ]);
+    expect(f.ancre?.tagName).toBe('H1');
+  });
+});

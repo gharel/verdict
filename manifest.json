@@ -3,7 +3,7 @@
   "name": "__MSG_nomExtension__",
   "short_name": "Verdict",
   "description": "__MSG_descriptionExtension__",
-  "version": "1.0.3",
+  "version": "1.1.0",
   "default_locale": "fr",
   "minimum_chrome_version": "120",
   "homepage_url": "https://gharel.github.io/verdict/",
@@ -39,7 +39,8 @@
   "host_permissions": [
     "https://api.themoviedb.org/*",
     "https://www.omdbapi.com/*",
-    "https://api.github.com/*"
+    "https://api.github.com/*",
+    "https://graphql.anilist.co/*"
   ],
   "commands": {
     "_execute_action": {
