@@ -156,14 +156,14 @@ body:has(.popup) {
   list-style: none;
   margin: 0;
   padding: 4px 0;
+}
+/* Zone qui défile : la liste et ce qui la suit (non reconnus) ; en-tête et pied restent fixes. */
+.popup > .defile {
   flex: 1 1 auto;
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-}
-.popup > .liste {
-  flex-shrink: 1;
 }
 .film {
   display: grid;

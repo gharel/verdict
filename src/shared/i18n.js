@@ -1,10 +1,38 @@
+/** @type {Record<string, { message: string, placeholders?: Record<string, { content: string }> }>} */
+let secours = {};
+
 /**
- * Texte traduit (_locales). Renvoie la clé si le message manque, pour qu'un oubli se voie.
+ * Charge le catalogue du paquet. Brave peut garder l'ancien catalogue après « Recharger » :
+ * les textes ajoutés depuis manqueraient et la clé s'afficherait à la place.
+ */
+export async function chargerTextes() {
+  try {
+    secours = await (await fetch(chrome.runtime.getURL('_locales/fr/messages.json'))).json();
+  } catch {
+    secours = {};
+  }
+}
+
+/**
+ * Message du catalogue avec ses paramètres ($NOM$ → $1 → valeur).
+ * @param {Record<string, any>} catalogue @param {string} cle @param {string[]} valeurs
+ */
+export function depuisCatalogue(catalogue, cle, valeurs) {
+  const entree = catalogue?.[cle] ?? Object.entries(catalogue ?? {}).find(([k]) => k.toLowerCase() === cle.toLowerCase())?.[1];
+  if (!entree?.message) return '';
+  const params = Object.fromEntries(Object.entries(entree.placeholders ?? {}).map(([k, v]) => [k.toLowerCase(), v.content]));
+  const remplacer = (texte) => texte.replace(/\$(\d)/g, (_, n) => valeurs[Number(n) - 1] ?? '');
+  return entree.message.replace(/\$([A-Za-z0-9_@]+)\$/g, (_, nom) => remplacer(params[nom.toLowerCase()] ?? '')).replace(/\$\$/g, '$');
+}
+
+/**
+ * Texte traduit (_locales). Renvoie la clé si le message manque partout, pour qu'un oubli se voie.
  * @param {string} cle
  * @param {...(string | number)} valeurs
  */
 export function t(cle, ...valeurs) {
-  return chrome.i18n.getMessage(cle, valeurs.map(String)) || cle;
+  const v = valeurs.map(String);
+  return chrome.i18n.getMessage(cle, v) || depuisCatalogue(secours, cle, v) || cle;
 }
 
 /**

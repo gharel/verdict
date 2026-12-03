@@ -1,9 +1,9 @@
 // Popup : mode liste et choix du mode par site (specs 001 à 004). Aucun appel réseau ici : tout passe par le service worker.
 import '../content/detection.js'; // fonctions pures de __verdict (cleSite)
-import { t, traduirePage } from '../shared/i18n.js';
+import { chargerTextes, t, traduirePage } from '../shared/i18n.js';
 import { couleurNote, formaterNote } from '../shared/notes.js';
 import { lireReglages } from '../shared/reglages.js';
-import { FICHIERS_PASTILLES, TOUS_LES_SITES, autresDomaines, motifOrigine } from '../shared/pastilles.js';
+import { TOUS_LES_SITES, autresDomaines, motifOrigine } from '../shared/pastilles.js';
 
 /** Sélection envoyée par le menu contextuel, valable une minute. */
 const DUREE_SELECTION = 60 * 1000;
@@ -19,6 +19,7 @@ const etat = {
   /** @type {string | null} */ mode: null,
   seuils: { orange: 5, jaune: 7, vert: 8 },
   /** @type {{ id: number, origine: string, hote: string } | null} */ onglet: null,
+  /** @type {string[]} */ anciens: [],
 };
 
 /** @param {string} id */
@@ -260,21 +261,18 @@ function cocherMode(mode) {
 async function activerPastilles() {
   const o = etat.onglet;
   if (!o) return;
-  // La demande d'autorisation suit le clic sans rien attendre d'autre.
+  const demande = { origine: o.origine, tabId: o.id, anciens: etat.anciens, temps: Date.now() };
+  // Brave ferme le popup dès que la demande d'autorisation s'affiche : le service worker
+  // termine l'activation (permissions.onAdded) à partir de cette demande en attente.
+  chrome.storage.session.set({ enAttente: demande });
   const accorde = await chrome.permissions.request({ origins: [motifOrigine(o.origine)] });
   if (!accorde) {
+    chrome.storage.session.remove('enAttente');
     cocherMode('liste');
     afficherAlerte(t('autorisationRefusee'));
     return;
   }
-  const sites = await lireSites();
-  const anciens = autresDomaines(sites, o.origine, globalThis.__verdict.cleSite);
-  for (const a of anciens) delete sites[a];
-  sites[o.origine] = 'pastilles';
-  await chrome.storage.local.set({ sites });
-  if (anciens.length) await chrome.permissions.remove({ origins: anciens.map(motifOrigine) }).catch(() => {});
-  await envoyer({ type: 'synchroniser' });
-  await chrome.scripting.executeScript({ target: { tabId: o.id }, files: [...FICHIERS_PASTILLES] }).catch(() => {});
+  await envoyer({ type: 'activer-pastilles', ...demande });
   cocherMode('pastilles');
   $('proposition').hidden = true;
 }
@@ -310,8 +308,9 @@ async function preparerModes(reglages) {
       else activerListe();
     });
   }
-  if (pastilles) return;
   const anciens = autresDomaines(sites, o.origine, globalThis.__verdict.cleSite);
+  etat.anciens = anciens;
+  if (pastilles) return;
   if (anciens.length) {
     $('proposition-texte').textContent = t('nouveauDomaine', hoteDe(anciens[0]));
     $('proposition-action').textContent = t('activerIci');
@@ -326,6 +325,7 @@ async function preparerModes(reglages) {
 /* ---------- Démarrage ---------- */
 
 async function demarrer() {
+  await chargerTextes();
   traduirePage();
   const ouvrirOptions = () => chrome.runtime.openOptionsPage();
   $('bouton-options').addEventListener('click', ouvrirOptions);

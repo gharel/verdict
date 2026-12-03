@@ -1,6 +1,6 @@
 // Options : clés (enregistrées dès qu'elles changent), test, quota OMDb, cache.
 import '../content/detection.js'; // fonctions pures de __verdict (cleSite, sites)
-import { t, traduirePage } from '../shared/i18n.js';
+import { chargerTextes, t, traduirePage } from '../shared/i18n.js';
 import { validerSeuils } from '../shared/notes.js';
 import { lireReglages } from '../shared/reglages.js';
 import { TOUS_LES_SITES, motifOrigine } from '../shared/pastilles.js';
@@ -64,6 +64,7 @@ async function tester(source) {
 }
 
 async function demarrer() {
+  await chargerTextes();
   traduirePage();
   document.title = t('titreOptions');
   $('version').textContent = t('version', chrome.runtime.getManifest().version);

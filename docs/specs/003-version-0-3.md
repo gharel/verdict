@@ -31,3 +31,5 @@ Adaptateurs dédiés et domaines changeants (0.4).
 - Pastilles vérifiées dans Chromium sur une page DLE servie localement : enregistrement du script, pose, bulle au survol, retrait quand le site quitte la liste. L'autorisation était pré-accordée (la demande ne se clique pas en headless).
 - Un même film cité deux fois (grille et colonne latérale) reçoit une pastille à chaque titre.
 - Non vérifié : la demande d'autorisation réelle dans Brave, le comportement sur de très longues pages.
+- Correctif après essai dans Brave : le popup se ferme quand la demande d'autorisation s'affiche, ce qui coupait l'activation. Le popup note la demande en attente (`storage.session`) et le service worker la termine sur `permissions.onAdded` (message `activer-pastilles`). Vérifié dans Chromium : pastilles posées dans l'onglet ouvert sans rechargement, ancien domaine remplacé, script enregistré pour les visites suivantes.
+- Brave peut garder l'ancien catalogue de textes après « Recharger » (les clés comme `modePastilles` s'affichaient) : popup, options et pastilles relisent `_locales/fr/messages.json` du paquet en secours.

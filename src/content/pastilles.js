@@ -33,11 +33,20 @@
     return n >= s.vert ? 'vert' : n >= s.jaune ? 'jaune' : n >= s.orange ? 'orange' : 'rouge';
   };
   const ecrire = (note) => arrondir(note).toFixed(1).replace('.', ',');
+  /** Catalogue du paquet, secours si le navigateur sert un catalogue périmé (même règle que shared/i18n.js). */
+  let catalogue = {};
+  const depuisCatalogue = (cle, v) => {
+    const e = catalogue[cle];
+    if (!e?.message) return '';
+    const params = Object.fromEntries(Object.entries(e.placeholders ?? {}).map(([k, x]) => [k.toLowerCase(), x.content]));
+    return e.message.replace(/\$([A-Za-z0-9_@]+)\$/g, (_, nom) => (params[nom.toLowerCase()] ?? '').replace(/\$(\d)/g, (__, n) => v[Number(n) - 1] ?? ''));
+  };
   const t = (cle, ...v) => {
+    const s = v.map(String);
     try {
-      return chrome.i18n.getMessage(cle, v.map(String)) || cle;
+      return chrome.i18n.getMessage(cle, s) || depuisCatalogue(cle, s) || cle;
     } catch {
-      return cle;
+      return depuisCatalogue(cle, s) || cle;
     }
   };
 
@@ -206,8 +215,9 @@
   globalThis.__verdictPastilles = { arreter, balayer };
 
   (async () => {
-    const r = await envoyer({ type: 'reglages' });
+    const [r, c] = await Promise.all([envoyer({ type: 'reglages' }), envoyer({ type: 'textes' })]);
     if (r?.seuils) reglages = r;
+    if (c && typeof c === 'object') catalogue = c;
     if (!actif) return;
     balayer();
     mutations.observe(document.body ?? document.documentElement, { childList: true, subtree: true });

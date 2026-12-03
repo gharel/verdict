@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { couleurNote, formaterNote } from '../src/shared/notes.js';
 import { choisir, lireSelection, normaliser, similarite } from '../src/shared/titres.js';
 import { modeSources, typeCleTmdb } from '../src/shared/cles.js';
+import { depuisCatalogue } from '../src/shared/i18n.js';
 
 describe('code couleur', () => {
   it.each([
@@ -119,5 +120,17 @@ describe('clés', () => {
     expect(modeSources({ tmdb: 'b' })).toBe('tmdb');
     expect(modeSources({})).toBeNull();
     expect(modeSources(undefined)).toBeNull();
+  });
+});
+
+describe('textes de secours', () => {
+  const catalogue = {
+    modePastilles: { message: 'Pastilles sur la page' },
+    nonReconnus: { message: '$N$ titres de la page non reconnus', placeholders: { n: { content: '$1' } } },
+  };
+  it('message simple, paramètre, clé absente', () => {
+    expect(depuisCatalogue(catalogue, 'modePastilles', [])).toBe('Pastilles sur la page');
+    expect(depuisCatalogue(catalogue, 'nonReconnus', ['3'])).toBe('3 titres de la page non reconnus');
+    expect(depuisCatalogue(catalogue, 'absent', [])).toBe('');
   });
 });

@@ -84,6 +84,7 @@ describe('pastilles sur la page', () => {
       runtime: {
         sendMessage: vi.fn(async (m) => {
           envoyes.push(m);
+          if (m.type === 'textes') return {};
           if (m.type === 'reglages') return { seuils: { orange: 5, jaune: 7, vert: 8 }, attenuer: { actif: false, sous: 6 }, ...reglages };
           return reponses[`${m.demande.titre}|${m.demande.annee}`] ?? { etat: 'introuvable' };
         }),
@@ -99,6 +100,7 @@ describe('pastilles sur la page', () => {
     const hotes = document.querySelectorAll('[data-verdict]');
     expect(hotes).toHaveLength(2);
     expect(hotes[0].previousElementSibling?.textContent).toBe('Inception (2010)');
+    expect(document.querySelector('[data-verdict]')).not.toBeNull();
     expect(envoyes.filter((m) => m.type === 'chercher').map((m) => Object.keys(m.demande).sort())).toEqual(
       Array(4).fill(['annee', 'autresTitres', 'imdbId', 'titre', 'titreOriginal']),
     );

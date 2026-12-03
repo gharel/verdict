@@ -5,7 +5,7 @@ import { creerCache, cleDemande, DUREES } from '../shared/cache.js';
 import { creerQuota } from '../shared/quota.js';
 import { lireSelection } from '../shared/titres.js';
 import { lireReglages } from '../shared/reglages.js';
-import { FICHIERS_PASTILLES, ID_SCRIPT, scriptsPastilles } from '../shared/pastilles.js';
+import { FICHIERS_PASTILLES, ID_SCRIPT, motifOrigine, scriptsPastilles } from '../shared/pastilles.js';
 import { clientOmdb, clientTmdb } from './sources.js';
 import { rechercher } from './recherche.js';
 
@@ -125,12 +125,45 @@ function synchroniser() {
   return synchronisation;
 }
 
-chrome.permissions.onAdded.addListener(() => synchroniser());
+/**
+ * Fin de l'activation des pastilles, faite ici et non dans le popup : Brave ferme le popup
+ * dès que la demande d'autorisation s'affiche, ce qui coupait la suite (spec 003).
+ * @param {{ origine: string, tabId?: number, anciens?: string[] }} demande
+ */
+async function activerPastilles({ origine, tabId, anciens = [] }) {
+  if (!(await chrome.permissions.contains({ origins: [motifOrigine(origine)] }))) return { ok: false };
+  const { sites = {} } = await stockage.get('sites');
+  for (const a of anciens) delete sites[a];
+  sites[origine] = 'pastilles';
+  await stockage.set({ sites });
+  await chrome.storage.session.remove('enAttente');
+  const aRetirer = anciens.filter((a) => a !== origine).map(motifOrigine);
+  if (aRetirer.length) await chrome.permissions.remove({ origins: aRetirer }).catch(() => {});
+  await synchroniser();
+  if (typeof tabId === 'number') {
+    // Pastilles tout de suite dans l'onglet ouvert, sans recharger la page.
+    await chrome.scripting.executeScript({ target: { tabId }, files: [...FICHIERS_PASTILLES] }).catch(() => {});
+  }
+  return { ok: true };
+}
+
+chrome.permissions.onAdded.addListener(async () => {
+  const { enAttente } = await chrome.storage.session.get('enAttente');
+  if (enAttente?.origine && Date.now() - enAttente.temps < 5 * 60 * 1000) await activerPastilles(enAttente);
+  else synchroniser();
+});
 chrome.permissions.onRemoved.addListener(() => synchroniser());
 chrome.storage.onChanged.addListener((changements, zone) => {
   if (zone === 'local' && ('sites' in changements || 'tousLesSites' in changements)) synchroniser();
 });
 chrome.runtime.onStartup.addListener(() => synchroniser());
+
+/** Catalogue des textes, lu dans le paquet : secours quand le navigateur sert un catalogue périmé. */
+let catalogue = null;
+function textes() {
+  catalogue ??= fetch(chrome.runtime.getURL('_locales/fr/messages.json')).then((r) => r.json()).catch(() => ({}));
+  return catalogue;
+}
 
 /* ---------- Messages ---------- */
 
@@ -142,6 +175,7 @@ chrome.runtime.onMessage.addListener((message, expediteur, repondre) => {
     // Ouvert aux scripts de page (mode pastilles) : rien qui touche aux clés.
     chercher: () => chercher(pageExtension ? message.demande : nettoyer(message.demande)),
     reglages: () => lireReglages(stockage),
+    textes: () => textes(),
   };
   if (pageExtension) {
     Object.assign(actions, {
@@ -150,6 +184,8 @@ chrome.runtime.onMessage.addListener((message, expediteur, repondre) => {
       etat: () => etat(),
       'vider-cache': () => cache.vider(),
       synchroniser: () => synchroniser(),
+      'activer-pastilles': () => activerPastilles(message),
+      textes: () => textes(),
     });
   }
   const action = actions[message?.type];
