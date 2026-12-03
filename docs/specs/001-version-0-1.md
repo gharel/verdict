@@ -1,0 +1,77 @@
+# 001 : version 0.1, squelette, clés, recherche et mode liste
+
+- Statut : proposée (3 décembre 2026)
+- Lot : 0.1 (docs/PLAN.md § 8)
+
+## Contexte
+
+Première version utilisable : charger Verdict dans Brave, saisir une clé, ouvrir une fiche de film (Allociné, IMDb, Letterboxd, SensCritique) et voir sa note dans le popup. Elle pose les fondations que les versions suivantes réutilisent : service worker, cache, correspondance des titres, code couleur, styles du socle. Décisions de référence : ADR 0001 (JavaScript sans build), 0002 (sources), 0003 (permissions).
+
+## Critères d'acceptation
+
+### Extension et outils
+
+- [ ] `manifest.json` en Manifest V3, version `0.1.0`, `default_locale: "fr"`, textes dans `_locales/fr/messages.json`. Permissions : `storage`, `activeTab`, `scripting`, `contextMenus` ; `host_permissions` limitées à `https://api.themoviedb.org/*` et `https://www.omdbapi.com/*`. Aucune autre permission.
+- [ ] Icônes 16, 32, 48 et 128 px : tuile noire, « V » blanc au trait (comme la maquette), tirées d'un seul SVG source (`icones/verdict.svg`).
+- [ ] La racine du dépôt se charge dans `brave://extensions` (« Charger l'extension non empaquetée ») sans erreur ni avertissement.
+- [ ] `npm test` (Vitest), `npm run lint` (ESLint, règles recommandées) et `npm run zip` (zip de l'extension seule dans `dist/verdict-0.1.0.zip`, sans `docs/`, `tests/`, `site/`, `maquette/`, `node_modules/`) passent.
+
+### Options
+
+- [ ] Page d'options ouverte depuis le popup et depuis `brave://extensions` ; même style que la maquette (socle shadcn, Inter embarquée, clair et sombre).
+- [ ] Champs « Clé OMDb » et « Clé TMDB », masqués, enregistrés dès qu'ils changent dans `chrome.storage.local`. La clé TMDB accepte la clé d'API (v3, 32 caractères) ou le jeton d'accès en lecture (v4, envoyé en `Authorization: Bearer`), reconnus automatiquement.
+- [ ] Bouton « Tester » par clé : une requête réelle, puis « Valide » ou un message qui dit quoi faire (« Clé refusée par OMDb : vérifiez qu'elle est activée par le lien reçu par e-mail. »). Liens « Obtenir une clé » vers les pages d'inscription.
+- [ ] Compteur « OMDb : N / 1 000 aujourd'hui » (remis à zéro à minuit UTC) et bouton « Vider le cache » avec le nombre de films gardés.
+
+### Recherche des notes (service worker)
+
+- [ ] Message `chercher` reçu des autres parties : `{ titre, annee?, titreOriginal?, imdbId? }` ; réponse `{ etat: 'trouve' | 'incertain' | 'introuvable' | 'erreur', film? }`, où `film` porte titre, année, identifiant IMDb, note, source de la note (`imdb` ou `tmdb`), votes, Rotten Tomatoes et Metacritic s'ils existent, lien de la fiche.
+- [ ] Les deux clés : identifiant IMDb fourni par la page, sinon recherche TMDB en `fr-FR` (titre, année), puis note OMDb par identifiant IMDb.
+- [ ] OMDb seule : recherche OMDb par titre (original d'abord s'il est connu) et année.
+- [ ] TMDB seule : note TMDB, `source: 'tmdb'`, affichée « TMDB » partout où la note apparaît.
+- [ ] Correspondance sûre seulement : titres comparés après normalisation (minuscules, accents, ponctuation, article de tête « le, la, les, l', the ») et année égale à un an près. Plusieurs candidats aussi plausibles, ou pas d'année et un titre ambigu : `incertain`, avec les candidats.
+- [ ] Cache dans `chrome.storage.local` : 7 jours pour un film trouvé, 1 jour pour « introuvable » ; deux demandes identiques simultanées ne font qu'une requête. Pas de requête OMDb au-delà de 1 000 par jour : `erreur` avec le motif « quota ».
+- [ ] Aucune clé dans les journaux, les messages d'erreur renvoyés ni le cache.
+
+### Détection (script injecté au clic)
+
+- [ ] Rien ne s'exécute dans une page tant que l'utilisateur n'a pas ouvert le popup (ou utilisé le menu contextuel) : injection par `chrome.scripting` grâce à `activeTab`.
+- [ ] Lit les blocs JSON-LD `Movie` (y compris dans `@graph` et les tableaux) : nom, nom alternatif, année de `datePublished`, identifiant IMDb s'il figure dans `sameAs` ou `url`, affiche (`image`).
+- [ ] Lit en secours Open Graph `og:type = video.movie` (titre, image) quand aucun JSON-LD `Movie` n'existe.
+- [ ] Un JSON-LD invalide est ignoré sans erreur dans la console de la page.
+
+### Popup (mode liste)
+
+- [ ] En-tête : logo, bouton Options. Ligne « N films sur domaine » et filtre « Note mini » (Toutes, 5+, 7+, 8+), mémorisé.
+- [ ] Un film par ligne, trié par note décroissante : affiche miniature (ou tuile neutre), titre lié à la fiche IMDb (TMDB si pas d'identifiant IMDb), année, RT et Metacritic, pastille colorée.
+- [ ] Code couleur : moins de 5 rouge, 5 à 6,9 orange, 7 à 7,9 jaune, 8 et plus vert, gris sans note ; note écrite avec une virgule (« 7,6 ») ; contraste de la pastille 4,5:1 au moins.
+- [ ] Pendant la recherche : une ligne par film avec une pastille d'attente, remplacée dès que la note arrive.
+- [ ] États : aucune clé (« Ajoutez une clé pour voir les notes », bouton vers les options), aucun film (texte de la maquette), page interdite à l'extension (`brave://`, boutique, PDF : « Verdict ne peut pas lire cette page. »), quota atteint, erreur réseau.
+- [ ] Film incertain : ligne grise « à confirmer » qui liste les candidats ; un clic sur un candidat le retient pour ce titre (mémorisé dans le cache).
+- [ ] Raccourci `Alt+Maj+V` pour ouvrir le popup.
+
+### Menu contextuel
+
+- [ ] Sur un texte sélectionné, « Chercher la note de « … » » : ouvre le popup avec ce titre (année détectée si la sélection en contient une entre parenthèses).
+
+## Vérification
+
+- Vitest : normalisation et comparaison des titres, choix `trouve` / `incertain`, couleur d'une note (bornes 4,9 ; 5 ; 6,9 ; 7 ; 7,9 ; 8), format « 7,6 », reconnaissance de la clé TMDB v3 ou v4, lecture JSON-LD (simple, `@graph`, tableau, invalide), cache (expiration, regroupement), compteur de quota. Réseau simulé, jamais d'appel réel dans les tests.
+- Pages de test locales `tests/pages/` : fiche JSON-LD simple, JSON-LD en `@graph`, Open Graph seul, page sans film, JSON-LD invalide.
+- Manuel dans Brave : les trois cas de clés (OMDb seule, TMDB seule, les deux) sur une fiche Allociné, une fiche IMDb et une fiche Letterboxd ; popup et options en clair et en sombre ; clavier seul ; console du service worker sans erreur.
+
+## Hors périmètre
+
+- Détection générique des affiches et des « Titre (année) », filtre « atténuer », « repérer sur la page » : 0.2.
+- Mode pastille, permissions par site, domaines changeants : 0.3.
+- Adaptateurs dédiés (Netflix, Allociné en liste, Flemmix, Wiflix…) : 0.4. En 0.1, une page de liste n'est reconnue que si elle publie du JSON-LD.
+- Séries : 0.5. Anglais, page d'installation définitive, Release automatique, vérification de version : 1.0.
+
+## Points à valider
+
+1. Menu contextuel « Chercher la note » dès la 0.1 (il rend la version utile sur n'importe quelle page, en sélectionnant un titre) ou en 0.2 ?
+2. Le lien du titre ouvre la fiche IMDb : d'accord, ou plutôt Allociné / SensCritique quand on vient de ces sites ?
+
+## Notes de livraison
+
+À remplir à la livraison.
