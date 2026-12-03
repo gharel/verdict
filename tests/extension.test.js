@@ -42,6 +42,10 @@ describe('textes', () => {
     expect(Object.keys(messages).filter((k) => !/^[A-Za-z0-9_@]+$/.test(k))).toEqual([]);
   });
 
+  it('aucun caractère de contrôle dans les textes (affiché comme un carré)', () => {
+    expect(Object.entries(messages).filter(([, v]) => [...v.message].some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127)).map(([k]) => k)).toEqual([]);
+  });
+
   it('chaque texte utilisé existe', () => {
     const utilises = new Set();
     for (const f of sources()) {

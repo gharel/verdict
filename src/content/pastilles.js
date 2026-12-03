@@ -23,6 +23,8 @@
   const hotes = [];
   /** @type {{ el: HTMLElement, opacity: string, filter: string }[]} */
   const attenues = [];
+  /** Cadres passés en position relative pour y accueillir une pastille au coin. @type {HTMLElement[]} */
+  const positionnes = [];
   let actif = true;
 
   const arrondir = (n) => Math.round(n * 10) / 10;
@@ -100,6 +102,53 @@
     for (const [nom, valeur] of Object.entries(proprietes)) hote.style.setProperty(nom, valeur, 'important');
   };
 
+  /**
+   * Vrai si la pastille dépasse en hauteur d'un ancêtre qui masque son débordement.
+   * @param {HTMLElement} hote @param {HTMLElement} cadre
+   */
+  function coupee(hote, cadre) {
+    const r = hote.getBoundingClientRect();
+    if (!r.height) return false;
+    for (let el = hote.parentElement, n = 0; el && el !== document.body && n < 8; el = el.parentElement, n++) {
+      const cs = getComputedStyle(el);
+      if (cs.overflowY !== 'visible' || cs.overflowX !== 'visible') {
+        const c = el.getBoundingClientRect();
+        if (r.bottom > c.bottom + 1 || r.top < c.top - 1) return true;
+      }
+      if (el === cadre.parentElement) break;
+    }
+    return false;
+  }
+
+  /**
+   * Passe la pastille au coin de la carte si un conteneur la coupe. Vrai si elle y est.
+   * @param {HTMLElement} hote @param {HTMLElement} cadre
+   */
+  function coinSiCoupee(hote, cadre) {
+    if (!hote.isConnected || !coupee(hote, cadre)) return false;
+    if (getComputedStyle(cadre).position === 'static') {
+      positionnes.push(cadre);
+      cadre.style.setProperty('position', 'relative');
+    }
+    hote.setAttribute('data-coin', '');
+    hote.removeAttribute('data-ligne');
+    placer(hote, { display: 'inline-block', width: 'auto', position: 'absolute', top: '6px', right: '6px', left: 'auto', margin: '0' });
+    cadre.append(hote);
+    return true;
+  }
+
+  /** Cartes dont la pastille, posée sous le titre, pourrait encore être coupée. @type {Map<HTMLElement, HTMLElement>} */
+  const aSurveiller = new Map();
+  const tailles = typeof ResizeObserver === 'function' ? new ResizeObserver((entrees) => {
+    for (const { target } of entrees) {
+      const hote = aSurveiller.get(/** @type {HTMLElement} */ (target));
+      if (!hote || coinSiCoupee(hote, /** @type {HTMLElement} */ (target)) || !hote.isConnected) {
+        aSurveiller.delete(/** @type {HTMLElement} */ (target));
+        tailles?.unobserve(target);
+      }
+    }
+  }) : null;
+
   function poser(_el, f, film, saison) {
     const hote = document.createElement('span');
     hote.setAttribute('data-verdict', '');
@@ -175,6 +224,12 @@
         hote.setAttribute('data-ligne', ligne);
         placer(hote, { display: 'block', width: 'max-content', margin: ligne === 'center' ? '4px auto 0' : ligne === 'end' ? '4px 0 0 auto' : '4px 0 0' });
       }
+      // Coupée par un conteneur à hauteur fixe (carrousel) : au coin de l'affiche plutôt que sous le titre.
+      // Revérifiée quand la carte change de taille (affiches chargées après la pose).
+      if (f.carte instanceof HTMLElement && !coinSiCoupee(hote, f.carte)) {
+        aSurveiller.set(f.carte, hote);
+        tailles?.observe(f.carte);
+      }
     } else return;
     hotes.push(hote);
 
@@ -249,6 +304,9 @@
     mutations.disconnect();
     observateur?.disconnect();
     for (const h of hotes.splice(0)) h.remove();
+    tailles?.disconnect();
+    aSurveiller.clear();
+    for (const c of positionnes.splice(0)) c.style.removeProperty('position');
     for (const a of attenues.splice(0)) {
       a.el.style.opacity = a.opacity;
       a.el.style.filter = a.filter;

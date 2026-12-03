@@ -186,8 +186,9 @@ function blocSaisons(ligne) {
   if (r.film.saisons > 1 || (r.film.saisons === 1 && !r.saison)) {
     const id = `saisons-${ligne.id}`;
     enfants.push(
-      creer('button', { class: 'ui-btn ui-btn--ghost ui-btn--sm film__bouton-saisons', type: 'button', 'aria-expanded': String(Boolean(ligne.saisonsOuvertes)), 'aria-controls': id, onclick: () => basculerSaisons(ligne) }, [
+      creer('button', { class: 'ui-btn ui-btn--outline ui-btn--sm film__bouton-saisons', type: 'button', 'aria-expanded': String(Boolean(ligne.saisonsOuvertes)), 'aria-controls': id, onclick: () => basculerSaisons(ligne) }, [
         creer('span', { texte: t(ligne.saisonsOuvertes ? 'masquerSaisons' : 'notesParSaison') }),
+        icone('#i-chevron'),
       ]),
     );
     if (ligne.saisonsOuvertes) {

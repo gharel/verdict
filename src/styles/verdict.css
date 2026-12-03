@@ -502,7 +502,18 @@ body:has(.popup) {
 }
 .film__bouton-saisons {
   justify-self: start;
-  margin-left: -8px;
+  gap: 4px;
+}
+.film__bouton-saisons svg {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.15s;
+}
+.film__bouton-saisons[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .film__bouton-saisons svg { transition: none; }
 }
 .saisons {
   list-style: none;
