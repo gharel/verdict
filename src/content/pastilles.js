@@ -104,18 +104,17 @@
 
   /**
    * Vrai si la pastille dépasse en hauteur d'un ancêtre qui masque son débordement.
-   * @param {HTMLElement} hote @param {HTMLElement} cadre
+   * @param {HTMLElement} hote
    */
-  function coupee(hote, cadre) {
+  function coupee(hote) {
     const r = hote.getBoundingClientRect();
     if (!r.height) return false;
-    for (let el = hote.parentElement, n = 0; el && el !== document.body && n < 8; el = el.parentElement, n++) {
+    for (let el = hote.parentElement, n = 0; el && el !== document.body && n < 10; el = el.parentElement, n++) {
       const cs = getComputedStyle(el);
       if (cs.overflowY !== 'visible' || cs.overflowX !== 'visible') {
         const c = el.getBoundingClientRect();
         if (r.bottom > c.bottom + 1 || r.top < c.top - 1) return true;
       }
-      if (el === cadre.parentElement) break;
     }
     return false;
   }
@@ -125,7 +124,7 @@
    * @param {HTMLElement} hote @param {HTMLElement} cadre
    */
   function coinSiCoupee(hote, cadre) {
-    if (!hote.isConnected || !coupee(hote, cadre)) return false;
+    if (!hote.isConnected || !coupee(hote)) return false;
     if (getComputedStyle(cadre).position === 'static') {
       positionnes.push(cadre);
       cadre.style.setProperty('position', 'relative');
@@ -148,6 +147,17 @@
       }
     }
   }) : null;
+
+  /** Revérifie les pastilles posées sous un titre (carrousel monté après coup, images chargées). */
+  function reverifier() {
+    for (const [cadre, hote] of aSurveiller) {
+      if (!hote.isConnected || coinSiCoupee(hote, cadre)) {
+        aSurveiller.delete(cadre);
+        tailles?.unobserve(cadre);
+      }
+    }
+  }
+  addEventListener('load', () => { reverifier(); setTimeout(reverifier, 1500); });
 
   function poser(_el, f, film, saison) {
     const hote = document.createElement('span');
@@ -226,9 +236,11 @@
       }
       // Coupée par un conteneur à hauteur fixe (carrousel) : au coin de l'affiche plutôt que sous le titre.
       // Revérifiée quand la carte change de taille (affiches chargées après la pose).
-      if (f.carte instanceof HTMLElement && !coinSiCoupee(hote, f.carte)) {
-        aSurveiller.set(f.carte, hote);
-        tailles?.observe(f.carte);
+      // Sans carte (titre repris ailleurs sur la page) : le lien ou le bloc qui contient le titre.
+      const cadre = f.carte instanceof HTMLElement ? f.carte : repere.closest('a') ?? repere.parentElement;
+      if (cadre instanceof HTMLElement && cadre !== document.body && !coinSiCoupee(hote, cadre)) {
+        aSurveiller.set(cadre, hote);
+        tailles?.observe(cadre);
       }
     } else return;
     hotes.push(hote);
@@ -276,6 +288,7 @@
 
   function balayer() {
     if (!actif) return;
+    reverifier();
     for (const film of V.detecter(document, { limite: 500 })) {
       const occurrences = [film, ...(film.autres ?? []).map((ancre) => ({ ...film, ancre, carte: null }))];
       for (const f of occurrences) {

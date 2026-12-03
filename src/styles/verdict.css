@@ -295,6 +295,12 @@ body:has(.popup) {
 .options .ui-card {
   gap: 16px;
 }
+.options p,
+.options h2,
+.options fieldset,
+.options ul {
+  margin: 0;
+}
 .cle {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -547,9 +553,8 @@ body:has(.popup) {
 .ajout-site {
   display: grid;
   gap: 6px;
-  margin-bottom: 12px;
 }
-.ajout-site .etat:empty {
+.etat:empty {
   display: none;
 }
 
