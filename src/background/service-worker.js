@@ -5,9 +5,11 @@ import { creerCache, cleDemande, cleSaison, DUREES } from '../shared/cache.js';
 import { creerQuota } from '../shared/quota.js';
 import { lireSelection } from '../shared/titres.js';
 import { lireReglages } from '../shared/reglages.js';
+import { langue } from '../shared/i18n.js';
 import { FICHIERS_PASTILLES, ID_SCRIPT, motifOrigine, scriptsPastilles } from '../shared/pastilles.js';
 import { clientOmdb, clientTmdb } from './sources.js';
 import { noteSaison, rechercher } from './recherche.js';
+import { doitVerifier, lireRelease, nouvelleVersion, URL_DERNIERE } from '../shared/mise-a-jour.js';
 
 const stockage = chrome.storage.local;
 const cache = creerCache({ stockage });
@@ -225,9 +227,51 @@ chrome.runtime.onStartup.addListener(() => synchroniser());
 /** Catalogue des textes, lu dans le paquet : secours quand le navigateur sert un catalogue périmé. */
 let catalogue = null;
 function textes() {
-  catalogue ??= fetch(chrome.runtime.getURL('_locales/fr/messages.json')).then((r) => r.json()).catch(() => ({}));
+  catalogue ??= fetch(chrome.runtime.getURL(`_locales/${langue()}/messages.json`)).then((r) => r.json()).catch(() => ({}));
   return catalogue;
 }
+
+/* ---------- Nouvelle version (spec 006) ---------- */
+
+const ALARME_MAJ = 'mise-a-jour';
+
+/**
+ * Interroge GitHub au plus une fois par 24 h (ou tout de suite si `force`). Silencieux en cas d'échec.
+ * @param {boolean} [force]
+ */
+async function verifierMiseAJour(force = false) {
+  const etat = await chrome.storage.local.get(['verifierMaj', 'majVerifieeLe']);
+  if (etat.verifierMaj === false || (!force && !doitVerifier(etat, Date.now()))) return;
+  await chrome.storage.local.set({ majVerifieeLe: Date.now() });
+  try {
+    const reponse = await fetch(URL_DERNIERE, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store', credentials: 'omit' });
+    if (!reponse.ok) return;
+    await chrome.storage.local.set({ majDisponible: lireRelease(await reponse.json()) });
+  } catch {
+    // Hors ligne ou quota GitHub : nouvel essai au prochain réveil après 24 h.
+  }
+}
+
+/** Version plus récente que celle installée, ou null. */
+async function miseAJour() {
+  const { verifierMaj, majDisponible } = await chrome.storage.local.get(['verifierMaj', 'majDisponible']);
+  if (verifierMaj === false) return null;
+  return nouvelleVersion(majDisponible, chrome.runtime.getManifest().version);
+}
+
+function programmerMiseAJour() {
+  chrome.alarms.create(ALARME_MAJ, { delayInMinutes: 1, periodInMinutes: 24 * 60 });
+}
+chrome.alarms.onAlarm.addListener((alarme) => {
+  if (alarme.name === ALARME_MAJ) verifierMiseAJour();
+});
+chrome.runtime.onStartup.addListener(() => {
+  programmerMiseAJour();
+  verifierMiseAJour();
+});
+chrome.storage.onChanged.addListener((changements, zone) => {
+  if (zone === 'local' && changements.verifierMaj?.newValue === true) verifierMiseAJour(true);
+});
 
 /* ---------- Messages ---------- */
 
@@ -257,6 +301,7 @@ chrome.runtime.onMessage.addListener((message, expediteur, repondre) => {
           (e) => ({ ok: false, motif: e instanceof Error ? e.message : String(e) }),
         ),
       textes: () => textes(),
+      'mise-a-jour': () => miseAJour(),
     });
   }
   const action = actions[message?.type];
@@ -266,6 +311,7 @@ chrome.runtime.onMessage.addListener((message, expediteur, repondre) => {
 });
 
 chrome.runtime.onInstalled.addListener(() => {
+  programmerMiseAJour();
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({ id: MENU, title: chrome.i18n.getMessage('menuChercher'), contexts: ['selection'] });
   });

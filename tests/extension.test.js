@@ -17,10 +17,10 @@ function sources(dossier = 'src') {
 }
 
 describe('manifeste', () => {
-  it('Manifest V3, permissions limitées à la spec 001', () => {
+  it('Manifest V3, permissions limitées (specs 001 et 006)', () => {
     expect(manifeste.manifest_version).toBe(3);
-    expect(manifeste.permissions.sort()).toEqual(['activeTab', 'contextMenus', 'scripting', 'storage']);
-    expect(manifeste.host_permissions.sort()).toEqual(['https://api.themoviedb.org/*', 'https://www.omdbapi.com/*']);
+    expect(manifeste.permissions.sort()).toEqual(['activeTab', 'alarms', 'contextMenus', 'scripting', 'storage']);
+    expect(manifeste.host_permissions.sort()).toEqual(['https://api.github.com/*', 'https://api.themoviedb.org/*', 'https://www.omdbapi.com/*']);
     expect(manifeste.content_scripts).toBeUndefined();
     expect(manifeste.version).toBe(JSON.parse(lire('package.json')).version);
   });
@@ -62,8 +62,33 @@ describe('textes', () => {
   it('aucun appel réseau hors du service worker', () => {
     for (const f of sources().filter((f) => !f.includes('background'))) {
       // Seule exception : relire un fichier du paquet lui-même (textes, manifeste).
-      const code = lire(f).replace(/fetch\(chrome\.runtime\.getURL\('[\w/.-]+'\)/g, '');
+      const code = lire(f).replace(/fetch\(chrome\.runtime\.getURL\(('[\w/.-]+'|`_locales\/\$\{langue\(\)\}\/messages\.json`)\)/g, '');
       expect(code, f).not.toMatch(/\bfetch\(|XMLHttpRequest/);
     }
+  });
+});
+
+describe('anglais (spec 006)', () => {
+  const anglais = JSON.parse(lire('_locales/en/messages.json'));
+  const params = (m) => [...(m.message.match(/\$[A-Za-z0-9_@]+\$/g) ?? [])].sort().join(',');
+
+  it('mêmes clés et mêmes paramètres qu’en français', () => {
+    expect(Object.keys(anglais).sort()).toEqual(Object.keys(messages).sort());
+    for (const [cle, m] of Object.entries(messages)) {
+      expect(params(anglais[cle]), cle).toBe(params(m));
+      expect(JSON.stringify(anglais[cle].placeholders ?? {}), cle).toBe(JSON.stringify(m.placeholders ?? {}));
+    }
+  });
+
+  it('aucun caractère de contrôle ni texte resté en français', () => {
+    const controle = (s) => [...s].some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127);
+    expect(Object.entries(anglais).filter(([, v]) => controle(v.message)).map(([k]) => k)).toEqual([]);
+    const francais = /\b(les|des|une|pour|avec|sur la|à|é)\b|[éèàçù]/i;
+    expect(Object.entries(anglais).filter(([k, v]) => k !== 'cleTmdbAide' && francais.test(v.message)).map(([k]) => k)).toEqual([]);
+  });
+
+  it('langue « en » ou « fr » déclarée par chaque catalogue', () => {
+    expect(messages.langue.message).toBe('fr');
+    expect(anglais.langue.message).toBe('en');
   });
 });

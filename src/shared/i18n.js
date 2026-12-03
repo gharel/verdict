@@ -2,12 +2,35 @@
 let secours = {};
 
 /**
+ * Langue de l'extension d'après celle du navigateur : anglais pour un navigateur en anglais,
+ * français sinon (langue par défaut du manifeste).
+ * @param {string | undefined} ui
+ * @returns {'fr' | 'en'}
+ */
+export function langueDe(ui) {
+  return /^en(?:-|$)/i.test(ui ?? '') ? 'en' : 'fr';
+}
+
+/** Langue de l'extension dans ce navigateur. */
+export function langue() {
+  return langueDe(globalThis.chrome?.i18n?.getUILanguage?.());
+}
+
+/**
+ * Nombre entier écrit selon la langue : « 1 000 » ou « 1,000 ».
+ * @param {number} n @param {'fr' | 'en'} [l]
+ */
+export function ecrireEntier(n, l = langue()) {
+  return n.toLocaleString(l === 'en' ? 'en-US' : 'fr-FR');
+}
+
+/**
  * Charge le catalogue du paquet. Brave peut garder l'ancien catalogue après « Recharger » :
  * les textes ajoutés depuis manqueraient et la clé s'afficherait à la place.
  */
 export async function chargerTextes() {
   try {
-    secours = await (await fetch(chrome.runtime.getURL('_locales/fr/messages.json'))).json();
+    secours = await (await fetch(chrome.runtime.getURL(`_locales/${langue()}/messages.json`))).json();
   } catch {
     secours = {};
   }
@@ -40,6 +63,7 @@ export function t(cle, ...valeurs) {
  * @param {ParentNode} racine
  */
 export function traduirePage(racine = document) {
+  if (racine === document) document.documentElement.lang = langue();
   for (const el of racine.querySelectorAll('[data-i18n]')) el.textContent = t(/** @type {HTMLElement} */ (el).dataset.i18n ?? '');
   for (const attr of ['aria-label', 'placeholder', 'title']) {
     for (const el of racine.querySelectorAll(`[data-i18n-${attr}]`)) {

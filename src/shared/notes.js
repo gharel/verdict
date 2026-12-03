@@ -20,12 +20,13 @@ export function couleurNote(note, seuils = SEUILS) {
 }
 
 /**
- * Note écrite à la française, une décimale : 7.63 → « 7,6 ».
- * @param {number | null | undefined} note
+ * Note à une décimale, virgule en français, point en anglais : 7.63 → « 7,6 » ou « 7.6 ».
+ * @param {number | null | undefined} note @param {'fr' | 'en'} [langue]
  */
-export function formaterNote(note) {
+export function formaterNote(note, langue = 'fr') {
   if (typeof note !== 'number' || !Number.isFinite(note)) return '?';
-  return arrondir(note).toFixed(1).replace('.', ',');
+  const texte = arrondir(note).toFixed(1);
+  return langue === 'en' ? texte : texte.replace('.', ',');
 }
 
 /**

@@ -493,7 +493,7 @@
     "message": "Adresse non reconnue : saisissez par exemple flemmix.co."
   },
   "autorisationRefuseeSite": {
-    "message": "Accès refusé dans la fenêtre de Brave : le site n’a pas été ajouté."
+    "message": "Accès refusé dans la fenêtre de Brave : le site n’a pas été ajouté."
   },
   "siteAjoute": {
     "message": "$SITE$ ajouté : rechargez ses pages pour voir les pastilles.",
@@ -547,6 +547,26 @@
     "message": "Aucun film reconnu sur cette page."
   },
   "demandeImpossible": {
-    "message": "Brave n’a pas pu demander l’accès : la version de Verdict chargée est trop ancienne. Rechargez l’extension (bouton en haut de cette page, ou ⟳ dans brave://extensions), puis réessayez."
+    "message": "Brave n’a pas pu demander l’accès : la version de Verdict chargée est trop ancienne. Rechargez l’extension (bouton en haut de cette page, ou ⟳ dans brave://extensions), puis réessayez."
+  },
+  "nouvelleVersion": {
+    "message": "Verdict $VERSION$ est disponible.",
+    "placeholders": {
+      "version": {
+        "content": "$1"
+      }
+    }
+  },
+  "telechargerVersion": {
+    "message": "Voir comment mettre à jour"
+  },
+  "verifierMaj": {
+    "message": "Vérifier les nouvelles versions"
+  },
+  "verifierMajAide": {
+    "message": "Une requête par jour vers GitHub, sans donnée personnelle. La mise à jour reste manuelle : remplacer le dossier, puis ⟳ dans brave://extensions."
+  },
+  "langue": {
+    "message": "fr"
   }
 }

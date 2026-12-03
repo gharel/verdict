@@ -1,0 +1,572 @@
+{
+  "nomExtension": {
+    "message": "Verdict"
+  },
+  "descriptionExtension": {
+    "message": "IMDb ratings for the movies on the page, as a list or as colored badges."
+  },
+  "titreAction": {
+    "message": "Verdict: ratings for the movies on this page"
+  },
+  "menuChercher": {
+    "message": "Look up the rating of “%s”"
+  },
+  "options": {
+    "message": "Options"
+  },
+  "noteMini": {
+    "message": "Min. rating"
+  },
+  "toutes": {
+    "message": "All"
+  },
+  "unFilmSur": {
+    "message": "1 title on $SITE$",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "filmsSur": {
+    "message": "$N$ titles on $SITE$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "site": {
+        "content": "$2"
+      }
+    }
+  },
+  "selectionCherchee": {
+    "message": "Selected title"
+  },
+  "aucunAuDessus": {
+    "message": "No movie rated $NOTE$ or higher.",
+    "placeholders": {
+      "note": {
+        "content": "$1"
+      }
+    }
+  },
+  "recherche": {
+    "message": "Searching…"
+  },
+  "noteEnAttente": {
+    "message": "Looking up the rating"
+  },
+  "introuvable": {
+    "message": "Not found on $SOURCE$",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
+  },
+  "aConfirmer": {
+    "message": "Please confirm: which one is it?"
+  },
+  "choisirCandidat": {
+    "message": "Choose $TITRE$",
+    "placeholders": {
+      "titre": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteImdb": {
+    "message": "IMDb rating $NOTE$",
+    "placeholders": {
+      "note": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteTmdb": {
+    "message": "TMDB rating $NOTE$",
+    "placeholders": {
+      "note": {
+        "content": "$1"
+      }
+    }
+  },
+  "sansNote": {
+    "message": "No rating"
+  },
+  "etiquetteTmdb": {
+    "message": "TMDB"
+  },
+  "votes": {
+    "message": "$N$ votes",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "quotaPied": {
+    "message": "OMDb: $N$ / $L$ today",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "l": {
+        "content": "$2"
+      }
+    }
+  },
+  "sourcesPied": {
+    "message": "TMDB ratings (no OMDb key)"
+  },
+  "sansCleTitre": {
+    "message": "Add a key to see ratings"
+  },
+  "sansCleTexte": {
+    "message": "One OMDb or TMDB key is enough. Both are free and take two minutes to get."
+  },
+  "ajouterCle": {
+    "message": "Add a key"
+  },
+  "aucunFilmTitre": {
+    "message": "No movies on this page"
+  },
+  "aucunFilmTexte": {
+    "message": "Verdict reads movie pages, titles followed by their year, and posters. Otherwise, select a title, right-click, then “Look up the rating”."
+  },
+  "pageInterditeTitre": {
+    "message": "Verdict can’t read this page"
+  },
+  "pageInterditeTexte": {
+    "message": "Browser pages, the extension store and PDFs are closed to extensions. Select a title elsewhere, right-click, then “Look up the rating”."
+  },
+  "erreur_quota": {
+    "message": "Daily OMDb quota reached: known ratings stay visible, the others will be back tomorrow."
+  },
+  "erreur_quota_tmdb": {
+    "message": "TMDB asks to slow down: try again in a few seconds."
+  },
+  "erreur_reseau": {
+    "message": "No answer from the rating services. Check your connection, then reopen Verdict."
+  },
+  "erreur_cle_omdb": {
+    "message": "OMDb key rejected: check it in the options."
+  },
+  "erreur_cle_tmdb": {
+    "message": "TMDB key rejected: check it in the options."
+  },
+  "erreur_sans_cle": {
+    "message": "No key: add one in the options."
+  },
+  "erreur_inconnu": {
+    "message": "Unexpected error. Reopen Verdict to try again."
+  },
+  "titreOptions": {
+    "message": "Verdict options"
+  },
+  "clesTitre": {
+    "message": "Access keys"
+  },
+  "clesDescription": {
+    "message": "One key is enough. With both, Verdict recognizes translated titles and shows the IMDb rating."
+  },
+  "cleOmdb": {
+    "message": "OMDb key"
+  },
+  "cleOmdbAide": {
+    "message": "Gives the IMDb, Rotten Tomatoes and Metacritic ratings. 1,000 requests per day."
+  },
+  "cleTmdb": {
+    "message": "TMDB key"
+  },
+  "cleTmdbAide": {
+    "message": "Finds translated titles (“Le Parrain” → The Godfather). API key or read access token."
+  },
+  "obtenirCleOmdb": {
+    "message": "Get an OMDb key"
+  },
+  "obtenirCleTmdb": {
+    "message": "Get a TMDB key"
+  },
+  "collerCle": {
+    "message": "Paste your key here"
+  },
+  "tester": {
+    "message": "Test"
+  },
+  "testEnCours": {
+    "message": "Testing…"
+  },
+  "cleValide": {
+    "message": "Valid"
+  },
+  "cleOmdbRefusee": {
+    "message": "Key rejected by OMDb: check that it was activated with the link sent by email."
+  },
+  "cleTmdbRefusee": {
+    "message": "Key rejected by TMDB: copy the “API key” or the “read access token” from your account."
+  },
+  "cleEnregistree": {
+    "message": "Saved"
+  },
+  "quotaTitre": {
+    "message": "OMDb quota"
+  },
+  "quotaTexte": {
+    "message": "$N$ / $L$ requests today. The counter resets every day at $H$.",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "l": {
+        "content": "$2"
+      },
+      "h": {
+        "content": "$3"
+      }
+    }
+  },
+  "cacheTitre": {
+    "message": "Cache"
+  },
+  "cacheTexte": {
+    "message": "$N$ movies kept for 7 days, to save the quota.",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "cacheVide": {
+    "message": "No movies kept yet."
+  },
+  "vider": {
+    "message": "Clear"
+  },
+  "confidentialite": {
+    "message": "Only the title and year of movies are sent to TMDB and OMDb. Your keys stay in this browser. No usage statistics."
+  },
+  "version": {
+    "message": "Version $V$",
+    "placeholders": {
+      "v": {
+        "content": "$1"
+      }
+    }
+  },
+  "modeSite": {
+    "message": "Mode on this site"
+  },
+  "modeListe": {
+    "message": "List"
+  },
+  "modePastilles": {
+    "message": "Badges on the page"
+  },
+  "modePastillesCourt": {
+    "message": "Badges"
+  },
+  "reperer": {
+    "message": "Find “$TITRE$” on the page",
+    "placeholders": {
+      "titre": {
+        "content": "$1"
+      }
+    }
+  },
+  "nonReconnus": {
+    "message": "$N$ titles on the page not recognized",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "unNonReconnu": {
+    "message": "1 title on the page not recognized"
+  },
+  "nouveauDomaine": {
+    "message": "Badges are on for $DOMAINE$. Turn them on for this domain too?",
+    "placeholders": {
+      "domaine": {
+        "content": "$1"
+      }
+    }
+  },
+  "activerIci": {
+    "message": "Turn on for this domain"
+  },
+  "proposerPastilles": {
+    "message": "Show ratings right on this site?"
+  },
+  "activerPastilles": {
+    "message": "Turn on badges"
+  },
+  "autorisationRefusee": {
+    "message": "Permission denied: list mode stays on for this site."
+  },
+  "voirImdb": {
+    "message": "View on IMDb"
+  },
+  "voirTmdb": {
+    "message": "View on TMDB"
+  },
+  "affichageTitre": {
+    "message": "Display"
+  },
+  "modeDefaut": {
+    "message": "Default mode"
+  },
+  "modeDefautAide": {
+    "message": "With “Badges”, the popup offers to turn them on for each new site, in one click."
+  },
+  "attenuer": {
+    "message": "Dim poorly rated movies"
+  },
+  "attenuerAide": {
+    "message": "In badge mode, movies below the threshold turn gray."
+  },
+  "attenuerSous": {
+    "message": "Below"
+  },
+  "seriesTitre": {
+    "message": "Include TV shows"
+  },
+  "seriesAide": {
+    "message": "Rating of the whole show, and of the season when the page says which."
+  },
+  "seuilsTitre": {
+    "message": "Color thresholds"
+  },
+  "seuilOrange": {
+    "message": "Orange from"
+  },
+  "seuilJaune": {
+    "message": "Yellow from"
+  },
+  "seuilVert": {
+    "message": "Green from"
+  },
+  "seuilsInvalides": {
+    "message": "Three increasing numbers from 0 to 10: orange, then yellow, then green."
+  },
+  "sitesTitre": {
+    "message": "Sites in badge mode"
+  },
+  "sitesDescription": {
+    "message": "Verdict shows badges on these sites only. Add one here, or from the popup on the site, “Badges on the page” tab."
+  },
+  "aucunSite": {
+    "message": "No sites allowed yet."
+  },
+  "retirer": {
+    "message": "Remove"
+  },
+  "retirerSite": {
+    "message": "Remove $SITE$",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "adaptateurDedie": {
+    "message": "Dedicated adapter"
+  },
+  "detectionGenerique": {
+    "message": "Generic detection"
+  },
+  "siteExclu": {
+    "message": "Excluded, list mode"
+  },
+  "tousLesSites": {
+    "message": "Badges on all sites"
+  },
+  "tousLesSitesAide": {
+    "message": "A single, broader permission: read every page you visit. A site switched to “List” from the popup is excluded."
+  },
+  "pastillesCetteVisite": {
+    "message": "Badges shown for this visit only: allow access to the site to see them on future visits."
+  },
+  "nonReconnusAide": {
+    "message": "Text taken for titles, but missing from TMDB and OMDb. To look one up another way, select it on the page, right-click, then “Look up the rating”."
+  },
+  "serie": {
+    "message": "TV show"
+  },
+  "film": {
+    "message": "Movie"
+  },
+  "depuisAnnee": {
+    "message": "since $ANNEE$",
+    "placeholders": {
+      "annee": {
+        "content": "$1"
+      }
+    }
+  },
+  "uneSaison": {
+    "message": "1 season"
+  },
+  "nSaisons": {
+    "message": "$N$ seasons",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "saisonN": {
+    "message": "Season $N$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "saisonVue": {
+    "message": "Season $N$ on the page",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "notesParSaison": {
+    "message": "Ratings by season"
+  },
+  "masquerSaisons": {
+    "message": "Hide seasons"
+  },
+  "chargementSaisons": {
+    "message": "Loading seasons…"
+  },
+  "aucuneSaison": {
+    "message": "No season ratings available."
+  },
+  "saisonEnCours": {
+    "message": "airing"
+  },
+  "episodesNotes": {
+    "message": "$N$ rated episodes",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteSaisonImdb": {
+    "message": "Season $N$: average IMDb rating of episodes $NOTE$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "note": {
+        "content": "$2"
+      }
+    }
+  },
+  "noteSaisonTmdb": {
+    "message": "Season $N$: TMDB rating $NOTE$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "note": {
+        "content": "$2"
+      }
+    }
+  },
+  "ajouterSite": {
+    "message": "Add a site"
+  },
+  "siteExemple": {
+    "message": "example.com"
+  },
+  "autoriser": {
+    "message": "Allow"
+  },
+  "ajouterSiteAide": {
+    "message": "Site address, without the rest of the link. Brave then asks for access to this site: accept so badges can show there."
+  },
+  "siteInvalide": {
+    "message": "Address not recognized: enter for example example.com."
+  },
+  "autorisationRefuseeSite": {
+    "message": "Access denied in Brave’s dialog: the site was not added."
+  },
+  "siteAjoute": {
+    "message": "$SITE$ added: reload its pages to see the badges.",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "pastilleIncertaine": {
+    "message": "“$TITRE$”: to confirm",
+    "placeholders": {
+      "titre": {
+        "content": "$1"
+      }
+    }
+  },
+  "aConfirmerAide": {
+    "message": "Several titles match. Open Verdict to choose the right one: its rating will then show here."
+  },
+  "versionPerimee": {
+    "message": "Brave is still running Verdict $CHARGEE$ while the folder contains $DISQUE$. Reload the extension so everything works (badges included).",
+    "placeholders": {
+      "chargee": {
+        "content": "$1"
+      },
+      "disque": {
+        "content": "$2"
+      }
+    }
+  },
+  "rechargerVerdict": {
+    "message": "Reload Verdict"
+  },
+  "filtreType": {
+    "message": "Movies or TV shows"
+  },
+  "typeTout": {
+    "message": "All"
+  },
+  "typeFilms": {
+    "message": "Movies"
+  },
+  "typeSeries": {
+    "message": "TV shows"
+  },
+  "aucuneSerie": {
+    "message": "No TV shows recognized on this page."
+  },
+  "aucunFilmType": {
+    "message": "No movies recognized on this page."
+  },
+  "demandeImpossible": {
+    "message": "Brave couldn’t ask for access: the loaded version of Verdict is too old. Reload the extension (button at the top of this page, or ⟳ in brave://extensions), then try again."
+  },
+  "nouvelleVersion": {
+    "message": "Verdict $VERSION$ is available.",
+    "placeholders": {
+      "version": {
+        "content": "$1"
+      }
+    }
+  },
+  "telechargerVersion": {
+    "message": "See how to update"
+  },
+  "verifierMaj": {
+    "message": "Check for new versions"
+  },
+  "verifierMajAide": {
+    "message": "One request per day to GitHub, with no personal data. Updating stays manual: replace the folder, then ⟳ in brave://extensions."
+  },
+  "langue": {
+    "message": "en"
+  }
+}

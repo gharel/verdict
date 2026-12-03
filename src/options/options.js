@@ -1,6 +1,6 @@
 // Options : clés (enregistrées dès qu'elles changent), test, quota OMDb, cache.
 import '../content/detection.js'; // fonctions pures de __verdict (cleSite, sites)
-import { chargerTextes, t, traduirePage } from '../shared/i18n.js';
+import { chargerTextes, t, traduirePage, ecrireEntier, langue } from '../shared/i18n.js';
 import { validerSeuils } from '../shared/notes.js';
 import { lireReglages } from '../shared/reglages.js';
 import { versionPerimee } from '../shared/version.js';
@@ -40,6 +40,7 @@ function messageEchec(motif, source) {
 function heureRemiseAZero() {
   const minuit = new Date();
   minuit.setUTCHours(24, 0, 0, 0);
+  if (langue() === 'en') return minuit.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
   const h = minuit.getHours();
   const m = minuit.getMinutes();
   const espace = String.fromCharCode(0xa0); // insécable entre le nombre et « h »
@@ -48,9 +49,9 @@ function heureRemiseAZero() {
 
 async function rafraichir() {
   const info = await envoyer({ type: 'etat' });
-  $('quota-texte').textContent = t('quotaTexte', info.quota.toLocaleString('fr-FR'), info.limite.toLocaleString('fr-FR'), heureRemiseAZero());
+  $('quota-texte').textContent = t('quotaTexte', ecrireEntier(info.quota), ecrireEntier(info.limite), heureRemiseAZero());
   $('quota-jauge').style.width = `${Math.min(100, (info.quota / info.limite) * 100)}%`;
-  $('cache-texte').textContent = info.films ? t('cacheTexte', info.films.toLocaleString('fr-FR')) : t('cacheVide');
+  $('cache-texte').textContent = info.films ? t('cacheTexte', ecrireEntier(info.films)) : t('cacheVide');
   /** @type {HTMLButtonElement} */ ($('vider')).disabled = !info.films;
 }
 
@@ -64,6 +65,15 @@ async function tester(source) {
   rafraichir();
 }
 
+/** Bandeau « Verdict X est disponible » (spec 006). */
+async function afficherNouvelleVersion() {
+  const nouvelle = await envoyer({ type: 'mise-a-jour' }).catch(() => null);
+  if (!nouvelle?.version) return;
+  $('nouvelle-version-texte').textContent = t('nouvelleVersion', nouvelle.version);
+  /** @type {HTMLAnchorElement} */ ($('nouvelle-version-lien')).href = nouvelle.url;
+  $('nouvelle-version').hidden = false;
+}
+
 async function demarrer() {
   await chargerTextes();
   traduirePage();
@@ -75,6 +85,13 @@ async function demarrer() {
     $('recharger').addEventListener('click', () => chrome.runtime.reload());
     $('mise-a-jour').hidden = false;
   }
+  await afficherNouvelleVersion();
+  const verifier = /** @type {HTMLInputElement} */ ($('verifier-maj'));
+  verifier.checked = (await chrome.storage.local.get('verifierMaj')).verifierMaj !== false;
+  verifier.addEventListener('change', async () => {
+    await chrome.storage.local.set({ verifierMaj: verifier.checked });
+    if (!verifier.checked) $('nouvelle-version').hidden = true;
+  });
 
   const { cles = {} } = await chrome.storage.local.get('cles');
   for (const source of SOURCES) {
@@ -111,7 +128,7 @@ async function demarrer() {
 /* ---------- Affichage : mode par défaut, atténuer, seuils (specs 002 et 003) ---------- */
 
 /** @param {number} n */
-const ecrireNombre = (n) => String(n).replace('.', ',');
+const ecrireNombre = (n) => (langue() === 'en' ? String(n) : String(n).replace('.', ','));
 
 async function preparerAffichage() {
   const reglages = await lireReglages(chrome.storage.local);

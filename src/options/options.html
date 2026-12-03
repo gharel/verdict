@@ -22,6 +22,11 @@
     <button class="ui-btn ui-btn--sm" type="button" id="recharger" data-i18n="rechargerVerdict"></button>
   </div>
 
+  <div class="proposition" id="nouvelle-version" role="status" hidden>
+    <p id="nouvelle-version-texte"></p>
+    <a class="ui-btn ui-btn--sm" id="nouvelle-version-lien" target="_blank" rel="noopener noreferrer" data-i18n="telechargerVersion"></a>
+  </div>
+
   <section class="ui-card" aria-labelledby="titre-cles">
     <div class="ui-card__header">
       <h2 class="ui-card__title" id="titre-cles" data-i18n="clesTitre"></h2>
@@ -133,6 +138,13 @@
         <p class="petit" id="cache-texte"></p>
       </div>
       <button class="ui-btn ui-btn--outline" type="button" id="vider" data-i18n="vider"></button>
+    </div>
+    <div class="ligne">
+      <div>
+        <label class="ui-label" for="verifier-maj" data-i18n="verifierMaj"></label>
+        <p class="petit" data-i18n="verifierMajAide"></p>
+      </div>
+      <input class="ui-switch" type="checkbox" id="verifier-maj" role="switch">
     </div>
   </section>
 

@@ -328,6 +328,14 @@ body:has(.popup) {
 .ligne p {
   margin: 0;
 }
+/* Le texte prend la place libre, l'interrupteur reste à droite sur la même ligne. */
+.ligne > div:first-child:has(+ .ui-switch) {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.sites:empty {
+  display: none;
+}
 .petit {
   font-size: var(--text-xs);
   color: var(--muted-foreground);
@@ -561,4 +569,19 @@ body:has(.popup) {
 /* Version chargée plus ancienne que le dossier */
 .proposition--alerte {
   border-color: var(--destructive);
+}
+
+/* Nouvelle version disponible (spec 006) */
+.nouvelle-version {
+  margin: auto 0 0;
+  padding: 8px 16px;
+  border-top: 1px solid var(--border);
+  font-size: var(--text-xs);
+}
+.nouvelle-version:not([hidden]) + .popup__bas {
+  margin-top: 0;
+}
+.nouvelle-version a {
+  color: var(--foreground);
+  text-underline-offset: 3px;
 }

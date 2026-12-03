@@ -1,6 +1,8 @@
 // Popup : mode liste et choix du mode par site (specs 001 à 004). Aucun appel réseau ici : tout passe par le service worker.
 import '../content/detection.js'; // fonctions pures de __verdict (cleSite)
-import { chargerTextes, t, traduirePage } from '../shared/i18n.js';
+import { chargerTextes, t, traduirePage, ecrireEntier, langue } from '../shared/i18n.js';
+
+const LANGUE = langue();
 import { couleurNote, formaterNote } from '../shared/notes.js';
 import { lireReglages } from '../shared/reglages.js';
 import { versionPerimee } from '../shared/version.js';
@@ -139,8 +141,8 @@ function pastille(ligne) {
   if (!r) return creer('span', { class: 'note note--attente', 'aria-label': t('noteEnAttente'), texte: '0,0' });
   const note = r.etat === 'trouve' ? r.film.note : null;
   const couleur = couleurNote(note, etat.seuils);
-  const libelle = note === null ? t('sansNote') : t(r.film.source === 'tmdb' ? 'noteTmdb' : 'noteImdb', formaterNote(note));
-  return creer('span', { class: `note note--${couleur}`, 'aria-label': libelle, title: libelle, texte: formaterNote(note) });
+  const libelle = note === null ? t('sansNote') : t(r.film.source === 'tmdb' ? 'noteTmdb' : 'noteImdb', formaterNote(note, LANGUE));
+  return creer('span', { class: `note note--${couleur}`, 'aria-label': libelle, title: libelle, texte: formaterNote(note, LANGUE) });
 }
 
 /**
@@ -149,13 +151,13 @@ function pastille(ligne) {
  * @param {string} libelle
  */
 function pastilleSaison(note, libelle) {
-  return creer('span', { class: `note note--petite note--${couleurNote(note, etat.seuils)}`, 'aria-label': libelle, title: libelle, texte: formaterNote(note) });
+  return creer('span', { class: `note note--petite note--${couleurNote(note, etat.seuils)}`, 'aria-label': libelle, title: libelle, texte: formaterNote(note, LANGUE) });
 }
 
 /** @param {any} s Note de saison */
 function ligneSaison(s) {
   const nom = t('saisonN', String(s.saison));
-  const libelle = t(s.source === 'tmdb' ? 'noteSaisonTmdb' : 'noteSaisonImdb', String(s.saison), formaterNote(s.note));
+  const libelle = t(s.source === 'tmdb' ? 'noteSaisonTmdb' : 'noteSaisonImdb', String(s.saison), formaterNote(s.note, LANGUE));
   const detail = [t('episodesNotes', String(s.episodes)), s.enCours ? t('saisonEnCours') : null].filter(Boolean).join(' · ');
   return creer('li', {}, [creer('span', { class: 'saisons__nom', texte: nom }), creer('span', { class: 'saisons__detail', texte: detail }), pastilleSaison(s.note, libelle)]);
 }
@@ -180,7 +182,7 @@ function blocSaisons(ligne) {
   const enfants = [];
   if (r.saison) {
     const s = r.saison;
-    const libelle = t(s.source === 'tmdb' ? 'noteSaisonTmdb' : 'noteSaisonImdb', String(s.saison), formaterNote(s.note));
+    const libelle = t(s.source === 'tmdb' ? 'noteSaisonTmdb' : 'noteSaisonImdb', String(s.saison), formaterNote(s.note, LANGUE));
     enfants.push(creer('p', { class: 'film__saison' }, [creer('span', { texte: t('saisonVue', String(s.saison)) }), pastilleSaison(s.note, libelle)]));
   }
   if (r.film.saisons > 1 || (r.film.saisons === 1 && !r.saison)) {
@@ -345,7 +347,7 @@ function demandePure(d) {
 async function afficherPied() {
   const info = await envoyer({ type: 'etat' });
   etat.mode = info.mode;
-  $('pied').textContent = info.mode === 'tmdb' ? t('sourcesPied') : info.mode ? t('quotaPied', info.quota.toLocaleString('fr-FR'), info.limite.toLocaleString('fr-FR')) : '';
+  $('pied').textContent = info.mode === 'tmdb' ? t('sourcesPied') : info.mode ? t('quotaPied', ecrireEntier(info.quota), ecrireEntier(info.limite)) : '';
   return info;
 }
 
@@ -480,10 +482,21 @@ async function verifierVersion() {
   return true;
 }
 
+/** Ligne discrète « Verdict X est disponible » au-dessus du pied (spec 006). */
+async function nouvelleVersion() {
+  const nouvelle = await envoyer({ type: 'mise-a-jour' }).catch(() => null);
+  if (!nouvelle?.version) return;
+  const lien = /** @type {HTMLAnchorElement} */ ($('nouvelle-version-lien'));
+  lien.textContent = t('nouvelleVersion', nouvelle.version);
+  lien.href = nouvelle.url;
+  $('nouvelle-version').hidden = false;
+}
+
 async function demarrer() {
   await chargerTextes();
   traduirePage();
   await verifierVersion();
+  nouvelleVersion();
   const ouvrirOptions = () => chrome.runtime.openOptionsPage();
   $('bouton-options').addEventListener('click', ouvrirOptions);
   $('lien-options').addEventListener('click', ouvrirOptions);

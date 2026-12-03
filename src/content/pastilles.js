@@ -34,7 +34,8 @@
     const s = reglages.seuils;
     return n >= s.vert ? 'vert' : n >= s.jaune ? 'jaune' : n >= s.orange ? 'orange' : 'rouge';
   };
-  const ecrire = (note) => arrondir(note).toFixed(1).replace('.', ',');
+  const LANGUE = /^en(?:-|$)/i.test(chrome.i18n.getUILanguage?.() ?? '') ? 'en' : 'fr';
+  const ecrire = (note) => (LANGUE === 'en' ? arrondir(note).toFixed(1) : arrondir(note).toFixed(1).replace('.', ','));
   /** Catalogue du paquet, secours si le navigateur sert un catalogue périmé (même règle que shared/i18n.js). */
   let catalogue = {};
   const depuisCatalogue = (cle, v) => {
@@ -205,7 +206,7 @@
       const n = film.saisons;
       ligne(t('serie'), [periode(film), n ? (n === 1 ? t('uneSaison') : t('nSaisons', String(n))) : ''].filter(Boolean).join(' · '));
     }
-    if (!incertain) ligne(film.source === 'tmdb' ? 'TMDB' : 'IMDb', sansNote ? t('sansNote') : film.votes ? `${ecrire(film.note)} · ${t('votes', film.votes.toLocaleString('fr-FR'))}` : ecrire(film.note));
+    if (!incertain) ligne(film.source === 'tmdb' ? 'TMDB' : 'IMDb', sansNote ? t('sansNote') : film.votes ? `${ecrire(film.note)} · ${t('votes', film.votes.toLocaleString(LANGUE === 'en' ? 'en-US' : 'fr-FR'))}` : ecrire(film.note));
     ligne('Rotten Tomatoes', film.rottenTomatoes != null ? `${film.rottenTomatoes}${String.fromCharCode(0x202f)}%` : null);
     ligne('Metacritic', film.metacritic != null ? String(film.metacritic) : null);
     if (saison?.note != null) ligne(t('saisonN', String(saison.saison)), `${ecrire(saison.note)} · ${t('episodesNotes', String(saison.episodes))}`);
@@ -217,6 +218,25 @@
     if (incertain) bulle.append(titre, aide);
     else bulle.append(titre, dl, lien);
     ombre.append(style, note, bulle);
+    // Bulle gardée dans la fenêtre : décalée si elle déborde à gauche ou à droite, au-dessus si la place manque en bas.
+    const ajusterBulle = () =>
+      requestAnimationFrame(() => {
+        bulle.style.right = '';
+        bulle.style.top = '';
+        bulle.style.bottom = '';
+        const r = bulle.getBoundingClientRect();
+        if (!r.width) return;
+        const marge = 8;
+        if (r.left < marge) bulle.style.right = `${r.left - marge}px`;
+        else if (r.right > innerWidth - marge) bulle.style.right = `${r.right - (innerWidth - marge)}px`;
+        const h = hote.getBoundingClientRect();
+        if (r.bottom > innerHeight - marge && h.top - r.height - 6 > marge) {
+          bulle.style.top = 'auto';
+          bulle.style.bottom = 'calc(100% + 6px)';
+        }
+      });
+    hote.addEventListener('mouseenter', ajusterBulle);
+    hote.addEventListener('focusin', ajusterBulle);
 
     // Après le titre ; au coin de l'affiche seulement si son conteneur est déjà positionné.
     const coin = !f.ancre && f.carte instanceof HTMLElement && getComputedStyle(f.carte).position !== 'static';
