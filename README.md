@@ -37,4 +37,6 @@ Interface en français, ou en anglais si le navigateur est en anglais.
 
 Les notes viennent de [OMDb](https://www.omdbapi.com) et de [TMDB](https://www.themoviedb.org), avec vos propres clés gratuites. Aucune télémétrie : seuls le titre et l’année des films partent vers ces deux services, et une requête par jour vers GitHub vérifie la dernière version (désactivable).
 
+Verdict n’est affilié ni à IMDb, ni à OMDb, ni à TMDB ; les notes IMDb proviennent de l’API OMDb. Ce produit utilise l’API TMDB mais n’est ni approuvé ni certifié par TMDB.
+
 Licence MIT.

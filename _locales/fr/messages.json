@@ -568,5 +568,33 @@
   },
   "langue": {
     "message": "fr"
+  },
+  "unEpisodeNote": {
+    "message": "1 épisode noté"
+  },
+  "siteActuelAutorise": {
+    "message": "$SITE$ : site autorisé",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteActuelNonAutorise": {
+    "message": "$SITE$ n’est pas dans les sites autorisés",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "autoriserCeSite": {
+    "message": "Autoriser ce site"
+  },
+  "gererSites": {
+    "message": "Gérer les sites"
+  },
+  "mentions": {
+    "message": "Verdict n’est affilié ni à IMDb, ni à OMDb, ni à TMDB. Les notes IMDb proviennent de l’API OMDb. Ce produit utilise l’API TMDB mais n’est ni approuvé ni certifié par TMDB."
   }
 }

@@ -1,6 +1,6 @@
 {
   "name": "verdict",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Extension Brave : la note IMDb des films d'une page.",
   "type": "module",

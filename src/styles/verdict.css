@@ -585,3 +585,20 @@ body:has(.popup) {
   color: var(--foreground);
   text-underline-offset: 3px;
 }
+
+/* Site de l'onglet : autorisé ou non pour les pastilles */
+.site-actuel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+}
+.site-actuel__texte {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.site-actuel .ui-btn {
+  flex: none;
+}

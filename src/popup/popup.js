@@ -158,7 +158,7 @@ function pastilleSaison(note, libelle) {
 function ligneSaison(s) {
   const nom = t('saisonN', String(s.saison));
   const libelle = t(s.source === 'tmdb' ? 'noteSaisonTmdb' : 'noteSaisonImdb', String(s.saison), formaterNote(s.note, LANGUE));
-  const detail = [t('episodesNotes', String(s.episodes)), s.enCours ? t('saisonEnCours') : null].filter(Boolean).join(' · ');
+  const detail = [(s.episodes === 1 ? t('unEpisodeNote') : t('episodesNotes', String(s.episodes))), s.enCours ? t('saisonEnCours') : null].filter(Boolean).join(' · ');
   return creer('li', {}, [creer('span', { class: 'saisons__nom', texte: nom }), creer('span', { class: 'saisons__detail', texte: detail }), pastilleSaison(s.note, libelle)]);
 }
 
@@ -411,9 +411,10 @@ function activerPastilles() {
   envoyer({ type: 'afficher-pastilles', tabId: o.id });
   cocherMode('pastilles');
   $('proposition').hidden = true;
+  afficherSiteActuel();
   autorisation.then(
     (accorde) => {
-      if (accorde) return envoyer({ type: 'activer-pastilles', ...demande });
+      if (accorde) return envoyer({ type: 'activer-pastilles', ...demande }).then(() => afficherSiteActuel());
       chrome.storage.session.remove('enAttente');
       afficherAlerte(t('pastillesCetteVisite'));
     },
@@ -433,6 +434,23 @@ async function activerListe() {
   if (!tousLesSites) await chrome.permissions.remove({ origins: [motifOrigine(o.origine)] }).catch(() => {});
   await envoyer({ type: 'synchroniser' });
   cocherMode('liste');
+  afficherSiteActuel();
+}
+
+/** Ligne « site autorisé ou non » sous les modes, avec le bouton pour l'ajouter aux sites autorisés. */
+async function afficherSiteActuel() {
+  const o = etat.onglet;
+  if (!o) return;
+  const sites = await lireSites();
+  const autorise = sites[o.origine] === 'pastilles' && (await chrome.permissions.contains({ origins: [motifOrigine(o.origine)] }).catch(() => false));
+  const texte = $('site-actuel-texte');
+  const bouton = /** @type {HTMLButtonElement} */ ($('site-actuel-action'));
+  texte.textContent = t(autorise ? 'siteActuelAutorise' : 'siteActuelNonAutorise', o.hote);
+  bouton.textContent = t(autorise ? 'gererSites' : 'autoriserCeSite');
+  bouton.onclick = autorise ? () => chrome.runtime.openOptionsPage() : activerPastilles;
+  $('site-actuel').dataset.autorise = String(autorise);
+  // La proposition du même geste suffit quand elle est affichée.
+  $('site-actuel').hidden = !$('proposition').hidden && !autorise;
 }
 
 /** @param {{ modeDefaut: string, tousLesSites: boolean }} reglages */
@@ -454,6 +472,7 @@ async function preparerModes(reglages) {
   }
   const anciens = autresDomaines(sites, o.origine, globalThis.__verdict.cleSite);
   etat.anciens = anciens;
+  afficherSiteActuel();
   if (pastilles) return;
   if (anciens.length) {
     $('proposition-texte').textContent = t('nouveauDomaine', hoteDe(anciens[0]));
@@ -464,6 +483,7 @@ async function preparerModes(reglages) {
   } else return;
   $('proposition').hidden = false;
   $('proposition-action').addEventListener('click', activerPastilles);
+  afficherSiteActuel();
 }
 
 /* ---------- Démarrage ---------- */

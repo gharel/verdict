@@ -25,6 +25,8 @@
   const attenues = [];
   /** Cadres passés en position relative pour y accueillir une pastille au coin. @type {HTMLElement[]} */
   const positionnes = [];
+  /** Fermeture de la bulle ouverte : une seule à la fois. @type {Set<() => void>} */
+  const ouvertes = new Set();
   let actif = true;
 
   const arrondir = (n) => Math.round(n * 10) / 10;
@@ -74,10 +76,10 @@
     .jaune { background: oklch(0.88 0.16 96); color: oklch(0.2 0 0); }
     .vert { background: oklch(0.52 0.13 150); color: #fff; }
     .gris { background: #e5e5e5; color: #404040; box-shadow: inset 0 0 0 1px #a3a3a3, 0 1px 4px rgb(0 0 0 / 0.25); }
-    .bulle { display: none; position: absolute; top: calc(100% + 6px); right: 0; width: 230px; padding: 12px; border-radius: 10px; box-sizing: border-box;
+    .bulle { display: none; position: fixed; inset: auto; margin: 0; width: 230px; max-width: calc(100vw - 16px); padding: 12px; border-radius: 10px; box-sizing: border-box; overflow: visible;
       background: #fff; color: #0a0a0a; border: 1px solid #e5e5e5; box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.2);
       font: 400 12px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; text-align: left; white-space: normal; }
-    :host(:hover) .bulle, :host(:focus-within) .bulle { display: grid; gap: 8px; }
+    .bulle:popover-open { display: grid; gap: 8px; }
     .titre { margin: 0; font-size: 13px; font-weight: 600; }
     .aide { margin: 0; font-size: 12px; line-height: 1.4; }
     dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; }
@@ -164,12 +166,6 @@
     const hote = document.createElement('span');
     hote.setAttribute('data-verdict', '');
     placer(hote, { display: 'inline-block', margin: '0 4px 0 6px', padding: '0', 'vertical-align': 'middle', position: 'relative', 'z-index': '2147483000', float: 'none', 'line-height': '1' });
-    // La bulle ouverte passe au-dessus des pastilles voisines.
-    const devant = (oui) => placer(hote, { 'z-index': oui ? '2147483647' : '2147483000' });
-    hote.addEventListener('mouseenter', () => devant(true));
-    hote.addEventListener('mouseleave', () => devant(hote.matches(':focus-within')));
-    hote.addEventListener('focusin', () => devant(true));
-    hote.addEventListener('focusout', () => devant(hote.matches(':hover')));
     const ombre = hote.attachShadow({ mode: 'closed' });
     const style = document.createElement('style');
     style.textContent = STYLE;
@@ -187,6 +183,8 @@
 
     const bulle = document.createElement('div');
     bulle.className = 'bulle';
+    // Couche supérieure du navigateur : ni coupée par un conteneur de la page, ni cachée sous un autre élément.
+    bulle.popover = 'manual';
     const titre = document.createElement('p');
     titre.className = 'titre';
     titre.textContent = film.type === 'serie' || incertain ? f.titre : film.annee ? `${f.titre} (${film.annee})` : f.titre;
@@ -209,7 +207,7 @@
     if (!incertain) ligne(film.source === 'tmdb' ? 'TMDB' : 'IMDb', sansNote ? t('sansNote') : film.votes ? `${ecrire(film.note)} · ${t('votes', film.votes.toLocaleString(LANGUE === 'en' ? 'en-US' : 'fr-FR'))}` : ecrire(film.note));
     ligne('Rotten Tomatoes', film.rottenTomatoes != null ? `${film.rottenTomatoes}${String.fromCharCode(0x202f)}%` : null);
     ligne('Metacritic', film.metacritic != null ? String(film.metacritic) : null);
-    if (saison?.note != null) ligne(t('saisonN', String(saison.saison)), `${ecrire(saison.note)} · ${t('episodesNotes', String(saison.episodes))}`);
+    if (saison?.note != null) ligne(t('saisonN', String(saison.saison)), `${ecrire(saison.note)} · ${(saison.episodes === 1 ? t('unEpisodeNote') : t('episodesNotes', String(saison.episodes)))}`);
     const lien = document.createElement('a');
     lien.href = film.lien;
     lien.target = '_blank';
@@ -218,25 +216,45 @@
     if (incertain) bulle.append(titre, aide);
     else bulle.append(titre, dl, lien);
     ombre.append(style, note, bulle);
-    // Bulle gardée dans la fenêtre : décalée si elle déborde à gauche ou à droite, au-dessus si la place manque en bas.
-    const ajusterBulle = () =>
-      requestAnimationFrame(() => {
-        bulle.style.right = '';
-        bulle.style.top = '';
-        bulle.style.bottom = '';
-        const r = bulle.getBoundingClientRect();
-        if (!r.width) return;
-        const marge = 8;
-        if (r.left < marge) bulle.style.right = `${r.left - marge}px`;
-        else if (r.right > innerWidth - marge) bulle.style.right = `${r.right - (innerWidth - marge)}px`;
-        const h = hote.getBoundingClientRect();
-        if (r.bottom > innerHeight - marge && h.top - r.height - 6 > marge) {
-          bulle.style.top = 'auto';
-          bulle.style.bottom = 'calc(100% + 6px)';
-        }
-      });
-    hote.addEventListener('mouseenter', ajusterBulle);
-    hote.addEventListener('focusin', ajusterBulle);
+    // Bulle ouverte au survol ou au focus, fermée avec un délai pour laisser le temps d'y aller (lien IMDb).
+    let fermeture = 0;
+    const placerBulle = () => {
+      const h = hote.getBoundingClientRect();
+      const b = bulle.getBoundingClientRect();
+      const marge = 8;
+      const gauche = Math.min(Math.max(h.right - b.width, marge), innerWidth - b.width - marge);
+      const enBas = h.bottom + 6 + b.height <= innerHeight - marge || h.top - 6 - b.height < marge;
+      bulle.style.left = `${Math.max(gauche, marge)}px`;
+      bulle.style.top = `${enBas ? h.bottom + 6 : h.top - 6 - b.height}px`;
+    };
+    const fermerMaintenant = () => {
+      clearTimeout(fermeture);
+      if (bulle.matches(':popover-open')) bulle.hidePopover();
+      removeEventListener('scroll', fermerMaintenant, true);
+    };
+    const ouvrir = () => {
+      clearTimeout(fermeture);
+      if (!hote.isConnected || bulle.matches(':popover-open')) return;
+      for (const autre of ouvertes) if (autre !== fermerMaintenant) autre();
+      ouvertes.clear();
+      ouvertes.add(fermerMaintenant);
+      bulle.showPopover();
+      placerBulle();
+      addEventListener('scroll', fermerMaintenant, { capture: true, passive: true });
+    };
+    const fermerBientot = () => {
+      clearTimeout(fermeture);
+      fermeture = setTimeout(fermerMaintenant, 350);
+    };
+    hote.addEventListener('mouseenter', ouvrir);
+    hote.addEventListener('mouseleave', fermerBientot);
+    hote.addEventListener('focusin', ouvrir);
+    hote.addEventListener('focusout', (e) => {
+      if (!hote.contains(/** @type {Node} */ (e.relatedTarget))) fermerBientot();
+    });
+    hote.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') fermerMaintenant();
+    });
 
     // Après le titre ; au coin de l'affiche seulement si son conteneur est déjà positionné.
     const coin = !f.ancre && f.carte instanceof HTMLElement && getComputedStyle(f.carte).position !== 'static';
@@ -336,6 +354,8 @@
     clearTimeout(minuteur);
     mutations.disconnect();
     observateur?.disconnect();
+    for (const fermer of ouvertes) fermer();
+    ouvertes.clear();
     for (const h of hotes.splice(0)) h.remove();
     tailles?.disconnect();
     aSurveiller.clear();
