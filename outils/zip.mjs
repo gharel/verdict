@@ -1,4 +1,5 @@
-// Construit dist/verdict-<version>.zip : l'extension seule, sans docs, tests ni outils.
+// Construit dist/verdict-<version>.zip : l'extension seule, sans docs, tests ni outils,
+// rangée dans un dossier « verdict/ » pour qu'un dézippage donne directement le dossier à charger.
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { zipSync } from 'fflate';
@@ -14,7 +15,7 @@ const ajouter = (chemin) => {
     return;
   }
   if (chemin.endsWith('.svg') && chemin.includes(`${sep}icones${sep}`) && !chemin.endsWith('verdict.svg')) return;
-  fichiers[relative(racine, chemin).split(sep).join('/')] = readFileSync(chemin);
+  fichiers[`verdict/${relative(racine, chemin).split(sep).join('/')}`] = readFileSync(chemin);
 };
 for (const element of inclus) ajouter(join(racine, element));
 
