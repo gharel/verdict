@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="darkreader-lock">
+<title>Verdict</title>
+<link rel="icon" href="../../icones/verdict.svg">
+<link rel="stylesheet" href="../styles/socle-shadcn.css">
+<link rel="stylesheet" href="../styles/verdict.css">
+<script type="module" src="options.js"></script>
+</head>
+<body class="page-options">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol>
+</svg>
+<main class="options">
+  <h1 class="logo"><img src="../../icones/verdict.svg" alt=""><span data-i18n="titreOptions"></span></h1>
+
+  <section class="ui-card" aria-labelledby="titre-cles">
+    <div class="ui-card__header">
+      <h2 class="ui-card__title" id="titre-cles" data-i18n="clesTitre"></h2>
+      <p class="ui-card__description" data-i18n="clesDescription"></p>
+    </div>
+
+    <div class="ui-field" data-source="omdb">
+      <label class="ui-label" for="cle-omdb" data-i18n="cleOmdb"></label>
+      <div class="cle">
+        <input class="ui-input" id="cle-omdb" type="password" autocomplete="off" spellcheck="false" data-i18n-placeholder="collerCle">
+        <button class="ui-btn ui-btn--outline" type="button" data-tester="omdb" data-i18n="tester"></button>
+      </div>
+      <p class="etat" id="etat-omdb" role="status"></p>
+      <p class="ui-field__description"><span data-i18n="cleOmdbAide"></span> <a href="https://www.omdbapi.com/apikey.aspx" target="_blank" rel="noopener noreferrer" data-i18n="obtenirCleOmdb"></a></p>
+    </div>
+
+    <div class="ui-field" data-source="tmdb">
+      <label class="ui-label" for="cle-tmdb" data-i18n="cleTmdb"></label>
+      <div class="cle">
+        <input class="ui-input" id="cle-tmdb" type="password" autocomplete="off" spellcheck="false" data-i18n-placeholder="collerCle">
+        <button class="ui-btn ui-btn--outline" type="button" data-tester="tmdb" data-i18n="tester"></button>
+      </div>
+      <p class="etat" id="etat-tmdb" role="status"></p>
+      <p class="ui-field__description"><span data-i18n="cleTmdbAide"></span> <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener noreferrer" data-i18n="obtenirCleTmdb"></a></p>
+    </div>
+  </section>
+
+  <section class="ui-card" aria-labelledby="titre-quota">
+    <div class="ui-field">
+      <h2 class="ui-label" id="titre-quota" data-i18n="quotaTitre"></h2>
+      <p class="petit" id="quota-texte"></p>
+      <div class="jauge" aria-hidden="true"><i id="quota-jauge"></i></div>
+    </div>
+    <div class="ligne">
+      <div>
+        <h2 class="ui-label" data-i18n="cacheTitre"></h2>
+        <p class="petit" id="cache-texte"></p>
+      </div>
+      <button class="ui-btn ui-btn--outline" type="button" id="vider" data-i18n="vider"></button>
+    </div>
+  </section>
+
+  <p class="petit" data-i18n="confidentialite"></p>
+  <p class="petit" id="version"></p>
+</main>
+</body>
+</html>

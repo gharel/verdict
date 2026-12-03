@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="darkreader-lock">
+<title>Verdict</title>
+<link rel="stylesheet" href="../styles/socle-shadcn.css">
+<link rel="stylesheet" href="../styles/verdict.css">
+<script type="module" src="popup.js"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- Icônes Lucide (ISC) -->
+  <symbol id="i-reglages" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-cle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18"/><path d="M3 7.5h4"/><path d="M3 12h18"/><path d="M3 16.5h4"/><path d="M17 3v18"/><path d="M17 7.5h4"/><path d="M17 16.5h4"/></symbol>
+  <symbol id="i-interdit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></symbol>
+  <symbol id="i-alerte" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></symbol>
+</svg>
+
+<main class="popup">
+  <header class="popup__haut">
+    <div class="popup__marque">
+      <span class="logo"><img src="../../icones/verdict.svg" alt="">Verdict</span>
+      <button class="ui-btn ui-btn--ghost ui-btn--icon ui-btn--sm" type="button" id="bouton-options" data-i18n-aria-label="options" data-i18n-title="options">
+        <svg width="16" height="16" aria-hidden="true"><use href="#i-reglages"/></svg>
+      </button>
+    </div>
+    <div class="outils" id="outils" hidden>
+      <span class="outils__compte" id="compte"></span>
+      <label for="filtre" data-i18n="noteMini"></label>
+      <select class="ui-select" id="filtre">
+        <option value="0" data-i18n="toutes"></option>
+        <option value="5">5+</option>
+        <option value="7">7+</option>
+        <option value="8">8+</option>
+      </select>
+    </div>
+  </header>
+
+  <div class="ui-alert alerte" id="alerte" role="status" hidden>
+    <svg aria-hidden="true"><use href="#i-alerte"/></svg>
+    <p class="ui-alert__description" id="alerte-texte"></p>
+  </div>
+
+  <ul class="liste" id="liste" aria-live="polite" hidden></ul>
+  <p class="vide" id="aucun-au-dessus" hidden></p>
+
+  <section class="vide" id="vide" hidden>
+    <span class="vide__icone"><svg width="20" height="20" aria-hidden="true"><use id="vide-icone" href="#i-film"/></svg></span>
+    <h2 id="vide-titre"></h2>
+    <p id="vide-texte"></p>
+    <button class="ui-btn" type="button" id="vide-action" data-i18n="ajouterCle" hidden></button>
+  </section>
+
+  <footer class="popup__bas">
+    <span id="pied"></span>
+    <button class="ui-btn ui-btn--link ui-btn--sm" type="button" id="lien-options" data-i18n="options"></button>
+  </footer>
+</main>
+</body>
+</html>

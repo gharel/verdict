@@ -9,7 +9,18 @@ Extension pour Brave (et tout navigateur Chromium, sur ordinateur) qui affiche l
 | 7 à 7,9 | jaune |
 | 8 et plus | vert |
 
-**État** : en préparation. Plan dans [`docs/PLAN.md`](docs/PLAN.md), maquette sur https://gharel.github.io/verdict/maquette/.
+**État** : version 0.1, mode liste. Plan dans [`docs/PLAN.md`](docs/PLAN.md), maquette sur https://gharel.github.io/verdict/maquette/.
+
+## Essayer la 0.1
+
+1. Télécharger le dépôt (bouton « Code », « Download ZIP ») et le dézipper.
+2. Ouvrir `brave://extensions`, activer le **mode développeur**, cliquer sur **Charger l'extension non empaquetée** et choisir le dossier.
+3. Dans les options de Verdict, coller une clé [OMDb](https://www.omdbapi.com/apikey.aspx) ou [TMDB](https://www.themoviedb.org/settings/api) (gratuites ; les deux pour les titres français et la note IMDb).
+4. Sur une fiche de film (Allociné, IMDb, Letterboxd…), cliquer sur l'icône de Verdict ou `Alt+Maj+V`. Ailleurs : sélectionner un titre, clic droit, « Chercher la note ».
+
+## Développement
+
+`npm ci`, puis `npm test`, `npm run lint`, `npm run zip`. Règles dans [`AGENTS.md`](AGENTS.md).
 
 Les notes viennent de [OMDb](https://www.omdbapi.com) et de [TMDB](https://www.themoviedb.org), avec vos propres clés gratuites (une seule suffit). Aucune télémétrie : seuls le titre et l'année des films partent vers ces deux services.
 

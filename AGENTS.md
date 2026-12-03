@@ -6,39 +6,43 @@ Les demandes explicites de l'utilisateur priment sur ce document.
 
 ## État du projet
 
-Plan et maquette validés le 3 décembre 2026 ; aucun code d'extension encore. Prochaine étape : version 0.1 (`docs/PLAN.md` § 8). Validés : nom Verdict, deux clés (TMDB, OMDb) dont une seule suffit, distribution par zip seulement, marque neutre de shadcn, films d'abord et séries en 0.5, sites à adaptateur dédié (§ 3 du plan).
+**Version 0.1 livrée le 3 décembre 2026** (spec 001) : options et clés, recherche TMDB et OMDb avec cache et quota, détection JSON-LD et Open Graph, mode liste, menu contextuel. Prochaine étape : spec 002, version 0.2 (`docs/PLAN.md` § 8). Validés : nom Verdict, deux clés (TMDB, OMDb) dont une seule suffit, distribution par zip seulement, marque neutre de shadcn, films d'abord et séries en 0.5, sites à adaptateur dédié (§ 3 du plan).
 
 ## Le produit
 
 Une extension Manifest V3 pour Brave (et tout navigateur Chromium, ordinateur seulement) qui reconnaît les films d'une page (données structurées, adaptateurs par site, affiches et « Titre (année) ») et affiche leur note IMDb, soit dans une **liste** du popup, soit en **pastille** à côté du titre. Code couleur : rouge sous 5, orange de 5 à 6,9, jaune de 7 à 7,9, vert à 8 et plus, gris sans note ou film incertain.
 
-## Organisation (cible)
+## Organisation
 
 ```
 manifest.json
 src/background/      Service worker : appels TMDB et OMDb, cache, quota, vérification de version
-src/content/         Détection, pastilles (Shadow DOM), adaptateurs par site (src/content/sites/)
+src/content/         detection.js : fonction AUTONOME injectée par executeScript (aucun import) ; à venir : pastilles, adaptateurs (src/content/sites/)
 src/popup/           Mode liste
 src/options/         Clés, mode par défaut, seuils, sites autorisés
 src/shared/          Logique pure : couleurs, correspondance des titres, reconnaissance des domaines, messages
 src/styles/          socle-shadcn.css (copie du maître perso), polices Inter
-_locales/fr, en/     Textes de l'extension (fr par défaut)
+_locales/fr/         Textes de l'extension (noms de messages : lettres, chiffres, _ et @ seulement, sinon Chrome refuse l'extension)
+icones/              verdict.svg (source) et PNG 16 à 128 produits par npm run icones
 tests/               Vitest (logique pure) et pages de test locales (tests/pages/)
 site/                Page d'installation publiée sur GitHub Pages
 maquette/            Maquette de référence validée (notes d'exemple)
 docs/                PLAN.md, adr/, specs/, captures/ (captures de la maquette)
 ```
 
-## Commandes (à venir avec la 0.1)
+## Commandes
 
 | Commande | Rôle |
 | --- | --- |
 | `npm ci` | Installer les outils (ESLint, Vitest) ; l'extension elle-même n'a pas de dépendance |
 | `npm test` | Tests Vitest |
 | `npm run lint` | ESLint |
-| `npm run zip` | Zip de l'extension dans `dist/` |
+| `npm run zip` | Zip de l'extension seule dans `dist/verdict-<version>.zip` |
+| `npm run icones` | PNG des icônes depuis `icones/verdict.svg` (Playwright requis, voir `outils/icones.mjs`) |
 
-Charger l'extension en développement : `brave://extensions`, mode développeur, « Charger l'extension non empaquetée », choisir la racine du dépôt.
+Charger l'extension en développement : `brave://extensions`, mode développeur, « Charger l'extension non empaquetée », choisir la racine du dépôt ; après une modification, bouton « Recharger ». Pages de test : `npx serve tests/pages` (les extensions ne lisent pas `file://` sans l'autorisation « Accès aux URL de fichier »).
+
+Test automatisé dans Chromium (Playwright) : `--load-extension` exige `ignoreDefaultArgs: ['--disable-extensions']` et `--disable-features=DisableLoadExtensionCommandLineSwitch` ; `activeTab` ne se simule pas, la détection réelle se vérifie à la main.
 
 ## Façon de travailler
 

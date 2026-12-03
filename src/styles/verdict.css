@@ -1,0 +1,320 @@
+/* Styles propres à Verdict, chargés APRÈS socle-shadcn.css (copie du maître perso, à ne pas modifier ici).
+   Marque neutre de shadcn : seules les notes sont en couleur. */
+
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(polices/inter-latin-ext-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(polices/inter-latin-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  --note-rouge: oklch(0.53 0.2 27);
+  --note-rouge-txt: #fff;
+  --note-orange: oklch(0.76 0.15 62);
+  --note-orange-txt: oklch(0.2 0 0);
+  --note-jaune: oklch(0.88 0.16 96);
+  --note-jaune-txt: oklch(0.2 0 0);
+  --note-vert: oklch(0.52 0.13 150);
+  --note-vert-txt: #fff;
+}
+
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+a {
+  color: inherit;
+}
+svg {
+  flex-shrink: 0;
+}
+
+/* ---------- Pastille de note ---------- */
+.note {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: var(--radius-pastille);
+  font: 600 13px/1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.note--rouge { background: var(--note-rouge); color: var(--note-rouge-txt); }
+.note--orange { background: var(--note-orange); color: var(--note-orange-txt); }
+.note--jaune { background: var(--note-jaune); color: var(--note-jaune-txt); }
+.note--vert { background: var(--note-vert); color: var(--note-vert-txt); }
+.note--gris { background: var(--muted); color: var(--muted-foreground); border: 1px dashed var(--input); }
+.note--attente {
+  background: var(--muted);
+  color: transparent;
+  animation: attente 1.2s ease-in-out infinite;
+}
+@keyframes attente {
+  50% { opacity: 0.45; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .note--attente { animation: none; }
+}
+.note__source {
+  margin-left: 4px;
+  font-size: 9px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+/* ---------- Logo ---------- */
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: var(--text-base);
+}
+.logo img {
+  width: 24px;
+  height: 24px;
+}
+
+/* ---------- Popup ---------- */
+.popup {
+  width: 380px;
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+}
+.popup__haut {
+  padding: 12px 16px;
+  display: grid;
+  gap: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.popup__marque {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.outils {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.outils .ui-select {
+  width: auto;
+  min-height: var(--control-h-sm);
+}
+.outils__compte {
+  margin-right: auto;
+  min-width: 0;
+  color: var(--muted-foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.outils label {
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+}
+.alerte {
+  margin: 12px 16px 0;
+}
+.liste {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+  max-height: 440px;
+  overflow: auto;
+}
+.film {
+  display: grid;
+  grid-template-columns: 36px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 16px;
+}
+.film:hover {
+  background: var(--accent);
+}
+.affiche {
+  width: 36px;
+  aspect-ratio: 2 / 3;
+  border-radius: 4px;
+  background: var(--muted);
+  object-fit: cover;
+  display: block;
+}
+.film__texte {
+  min-width: 0;
+}
+.film__titre {
+  margin: 0;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.film__titre a {
+  text-decoration: none;
+}
+.film__titre a:hover {
+  text-decoration: underline;
+}
+.film__meta {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.film--incertain .film__titre {
+  color: var(--muted-foreground);
+}
+.candidats {
+  grid-column: 2 / -1;
+  display: grid;
+  gap: 4px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.candidats button {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+.candidats button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.popup__bas {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--border);
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+}
+.popup__bas button {
+  color: var(--foreground);
+}
+.vide {
+  padding: 32px 24px;
+  text-align: center;
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+}
+.vide h2 {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+.vide p {
+  margin: 0;
+  color: var(--muted-foreground);
+  max-width: 34ch;
+}
+.vide__icone {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--muted);
+  display: grid;
+  place-items: center;
+  color: var(--muted-foreground);
+}
+
+/* ---------- Options ---------- */
+.page-options {
+  background: var(--muted);
+  min-height: 100vh;
+}
+.options {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 32px 16px 64px;
+  display: grid;
+  gap: 16px;
+}
+.options h1 {
+  margin: 0 0 8px;
+  font-size: var(--text-2xl);
+  font-weight: 600;
+}
+.options .ui-card {
+  gap: 16px;
+}
+.cle {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+.etat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 20px;
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+}
+.etat--erreur {
+  color: var(--destructive);
+}
+.ligne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.ligne p {
+  margin: 0;
+}
+.petit {
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+}
+.jauge {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--muted);
+  overflow: hidden;
+}
+.jauge i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--primary);
+}

@@ -1,6 +1,6 @@
 # 001 : version 0.1, squelette, clés, recherche et mode liste
 
-- Statut : proposée (3 décembre 2026)
+- Statut : livrée (3 décembre 2026)
 - Lot : 0.1 (docs/PLAN.md § 8)
 
 ## Contexte
@@ -67,11 +67,14 @@ Première version utilisable : charger Verdict dans Brave, saisir une clé, ouvr
 - Adaptateurs dédiés (Netflix, Allociné en liste, Flemmix, Wiflix…) : 0.4. En 0.1, une page de liste n'est reconnue que si elle publie du JSON-LD.
 - Séries : 0.5. Anglais, page d'installation définitive, Release automatique, vérification de version : 1.0.
 
-## Points à valider
+## Décisions
 
-1. Menu contextuel « Chercher la note » dès la 0.1 (il rend la version utile sur n'importe quelle page, en sélectionnant un titre) ou en 0.2 ?
-2. Le lien du titre ouvre la fiche IMDb : d'accord, ou plutôt Allociné / SensCritique quand on vient de ces sites ?
+Validées le 3 décembre 2026 : menu contextuel dès la 0.1 ; le titre ouvre la fiche IMDb (fiche TMDB si le film n'a pas d'identifiant IMDb).
 
 ## Notes de livraison
 
-À remplir à la livraison.
+- 60 tests Vitest (logique, cache, quota, clients avec réseau simulé, détection sur les pages de test, contrôles du paquet), ESLint sans erreur, zip de 27 fichiers.
+- Chargée dans Chromium 14x par Playwright : aucune erreur ni avertissement de manifeste. Parcours vérifié avec TMDB et OMDb simulés : popup sans clé, options (enregistrement, test des deux clés, quota), sélection du menu contextuel, liste de cinq films triés par note, film incertain puis choix retenu à la réouverture, filtre 7+, clair et sombre, aucune erreur de console.
+- Choix faits en route : les titres qui ne diffèrent que par un numéro (« Taxi », « Taxi 2 », « Rocky II ») ne sont jamais confondus ; un homonyme l'emporte s'il a au moins 20 fois plus de votes (et 50 au moins) ; « incertain » est gardé un jour, un choix de l'utilisateur 7 jours.
+- Bogue évité : les noms de messages `_locales` avec un tiret font refuser l'extension sans message ; un test le vérifie désormais.
+- **Non vérifié** : la détection réelle dans un onglet par `activeTab` (impossible à simuler, testée sur jsdom et en fonction autonome), le vrai `chrome.action.openPopup()` depuis le menu contextuel, les vraies API TMDB et OMDb avec de vraies clés, le rendu dans Brave lui-même. À faire à la main : charger le dossier dans Brave, saisir les clés, ouvrir une fiche Allociné, IMDb et Letterboxd, puis sélectionner un titre et faire clic droit.
