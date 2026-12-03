@@ -44,6 +44,69 @@
     </div>
   </section>
 
+  <section class="ui-card" aria-labelledby="titre-affichage">
+    <div class="ui-card__header">
+      <h2 class="ui-card__title" id="titre-affichage" data-i18n="affichageTitre"></h2>
+    </div>
+    <div class="ligne">
+      <div>
+        <p class="ui-label" id="libelle-mode" data-i18n="modeDefaut"></p>
+        <p class="petit" data-i18n="modeDefautAide"></p>
+      </div>
+      <div class="ui-tabs" role="radiogroup" aria-labelledby="libelle-mode">
+        <button class="ui-tabs__trigger" type="button" role="radio" aria-checked="true" data-mode-defaut="liste" data-i18n="modeListe"></button>
+        <button class="ui-tabs__trigger" type="button" role="radio" aria-checked="false" data-mode-defaut="pastilles" data-i18n="modePastillesCourt"></button>
+      </div>
+    </div>
+    <div class="ligne">
+      <div>
+        <label class="ui-label" for="attenuer" data-i18n="attenuer"></label>
+        <p class="petit" data-i18n="attenuerAide"></p>
+      </div>
+      <div class="attenuer">
+        <label class="petit" for="attenuer-sous" data-i18n="attenuerSous"></label>
+        <select class="ui-select" id="attenuer-sous">
+          <option value="5">5</option>
+          <option value="6">6</option>
+          <option value="7">7</option>
+        </select>
+        <input class="ui-switch" type="checkbox" id="attenuer" role="switch">
+      </div>
+    </div>
+    <div class="ligne">
+      <div>
+        <label class="ui-label" for="series" data-i18n="seriesTitre"></label>
+        <p class="petit" data-i18n="seriesAide"></p>
+      </div>
+      <input class="ui-switch" type="checkbox" id="series" role="switch" disabled>
+    </div>
+    <fieldset class="ui-field" style="border:0;margin:0;padding:0">
+      <legend class="ui-label" data-i18n="seuilsTitre" style="margin-bottom:8px"></legend>
+      <div class="seuils">
+        <div class="seuil"><label for="seuil-orange"><span class="note note--orange">6,1</span><span data-i18n="seuilOrange"></span></label><input class="ui-input" id="seuil-orange" inputmode="decimal" data-seuil="orange"></div>
+        <div class="seuil"><label for="seuil-jaune"><span class="note note--jaune">7,4</span><span data-i18n="seuilJaune"></span></label><input class="ui-input" id="seuil-jaune" inputmode="decimal" data-seuil="jaune"></div>
+        <div class="seuil"><label for="seuil-vert"><span class="note note--vert">8,6</span><span data-i18n="seuilVert"></span></label><input class="ui-input" id="seuil-vert" inputmode="decimal" data-seuil="vert"></div>
+      </div>
+      <p class="etat" id="etat-seuils" role="status"></p>
+    </fieldset>
+  </section>
+
+  <section class="ui-card" aria-labelledby="titre-sites">
+    <div class="ui-card__header">
+      <h2 class="ui-card__title" id="titre-sites" data-i18n="sitesTitre"></h2>
+      <p class="ui-card__description" data-i18n="sitesDescription"></p>
+    </div>
+    <ul class="sites" id="sites"></ul>
+    <p class="petit" id="aucun-site" data-i18n="aucunSite" hidden></p>
+    <div class="ligne">
+      <div>
+        <label class="ui-label" for="tous-les-sites" data-i18n="tousLesSites"></label>
+        <p class="petit" data-i18n="tousLesSitesAide"></p>
+      </div>
+      <input class="ui-switch" type="checkbox" id="tous-les-sites" role="switch">
+    </div>
+  </section>
+
   <section class="ui-card" aria-labelledby="titre-quota">
     <div class="ui-field">
       <h2 class="ui-label" id="titre-quota" data-i18n="quotaTitre"></h2>

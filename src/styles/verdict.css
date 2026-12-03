@@ -103,8 +103,18 @@ svg {
 .popup {
   width: 380px;
   min-height: 220px;
+  /* Un popup Chromium plafonne à 600 px de haut : seule la liste défile, le pied reste visible. */
+  max-height: 600px;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+}
+html:has(.popup),
+body:has(.popup) {
+  overflow: hidden;
+}
+.popup > * {
+  flex-shrink: 0;
 }
 .popup__haut {
   padding: 12px 16px;
@@ -146,12 +156,18 @@ svg {
   list-style: none;
   margin: 0;
   padding: 4px 0;
-  max-height: 440px;
-  overflow: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.popup > .liste {
+  flex-shrink: 1;
 }
 .film {
   display: grid;
-  grid-template-columns: 36px 1fr auto;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
   gap: 12px;
   align-items: center;
   padding: 8px 16px;
@@ -196,6 +212,7 @@ svg {
 }
 .candidats {
   grid-column: 2 / -1;
+  min-width: 0;
   display: grid;
   gap: 4px;
   margin: 4px 0 0;
@@ -204,12 +221,15 @@ svg {
 }
 .candidats button {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   justify-content: flex-start;
   text-align: left;
   font-size: var(--text-sm);
   font-weight: 400;
 }
 .candidats button span {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -317,4 +337,106 @@ svg {
   height: 100%;
   width: 0;
   background: var(--primary);
+}
+
+/* ---------- Popup : modes, proposition, actions (0.2 à 0.4) ---------- */
+.proposition {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--muted);
+}
+.proposition p {
+  margin: 0;
+}
+.proposition .ui-btn {
+  justify-self: start;
+}
+.film__actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.film__reperer {
+  opacity: 0;
+}
+.film:hover .film__reperer,
+.film__reperer:focus-visible {
+  opacity: 1;
+}
+@media (hover: none) {
+  .film__reperer {
+    opacity: 1;
+  }
+}
+.non-reconnus {
+  margin: 0;
+  padding: 4px 16px 10px;
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+}
+
+/* ---------- Options : seuils, sites ---------- */
+.seuils {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.seuil {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+.seuil label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+}
+.seuil .ui-input {
+  min-height: var(--control-h-sm);
+}
+.attenuer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.attenuer .ui-select {
+  width: auto;
+  min-height: var(--control-h-sm);
+}
+.sites {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.sites li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+.sites li:first-child {
+  border-top: 0;
+}
+.sites li > span:first-child {
+  margin-right: auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .seuils {
+    grid-template-columns: 1fr;
+  }
+  .cle {
+    grid-template-columns: 1fr;
+  }
 }

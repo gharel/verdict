@@ -4,6 +4,8 @@ import { modeSources } from '../shared/cles.js';
 import { creerCache, cleDemande, DUREES } from '../shared/cache.js';
 import { creerQuota } from '../shared/quota.js';
 import { lireSelection } from '../shared/titres.js';
+import { lireReglages } from '../shared/reglages.js';
+import { FICHIERS_PASTILLES, ID_SCRIPT, scriptsPastilles } from '../shared/pastilles.js';
 import { clientOmdb, clientTmdb } from './sources.js';
 import { rechercher } from './recherche.js';
 
@@ -31,6 +33,18 @@ function motif(e) {
   if (e instanceof ErreurVerdict) return e.motif;
   console.warn('Verdict : erreur inattendue', e instanceof Error ? e.name : typeof e);
   return 'inconnu';
+}
+
+/** Ne garde que les champs attendus d'une demande venue d'une page. @param {any} d */
+function nettoyer(d) {
+  const chaine = (v) => (typeof v === 'string' ? v.slice(0, 200) : undefined);
+  return {
+    titre: chaine(d?.titre),
+    titreOriginal: chaine(d?.titreOriginal),
+    autresTitres: Array.isArray(d?.autresTitres) ? d.autresTitres.slice(0, 5).map(chaine).filter(Boolean) : undefined,
+    annee: Number.isInteger(d?.annee) ? d.annee : undefined,
+    imdbId: typeof d?.imdbId === 'string' && /^tt\d{5,10}$/.test(d.imdbId) ? d.imdbId : undefined,
+  };
 }
 
 /** @param {import('./recherche.js').Demande} demande */
@@ -89,17 +103,56 @@ async function etat() {
   };
 }
 
+/* ---------- Mode pastilles : scripts enregistrés pour les sites autorisés (spec 003) ---------- */
+
+let synchronisation = Promise.resolve();
+
+function synchroniser() {
+  synchronisation = synchronisation.then(async () => {
+    const { sites = {} } = await stockage.get('sites');
+    const { tousLesSites } = await lireReglages(stockage);
+    const { origins = [] } = await chrome.permissions.getAll();
+    const { matches, excludeMatches } = scriptsPastilles({ sites, tousLesSites, accordees: origins });
+    const existants = await chrome.scripting.getRegisteredContentScripts({ ids: [ID_SCRIPT] });
+    if (!matches.length) {
+      if (existants.length) await chrome.scripting.unregisterContentScripts({ ids: [ID_SCRIPT] });
+      return;
+    }
+    const script = { id: ID_SCRIPT, matches, excludeMatches, js: [...FICHIERS_PASTILLES], runAt: /** @type {const} */ ('document_idle') };
+    if (existants.length) await chrome.scripting.updateContentScripts([script]);
+    else await chrome.scripting.registerContentScripts([script]);
+  }).catch((e) => console.warn('Verdict : scripts de pastilles non enregistrés', e instanceof Error ? e.message : e));
+  return synchronisation;
+}
+
+chrome.permissions.onAdded.addListener(() => synchroniser());
+chrome.permissions.onRemoved.addListener(() => synchroniser());
+chrome.storage.onChanged.addListener((changements, zone) => {
+  if (zone === 'local' && ('sites' in changements || 'tousLesSites' in changements)) synchroniser();
+});
+chrome.runtime.onStartup.addListener(() => synchroniser());
+
+/* ---------- Messages ---------- */
+
 chrome.runtime.onMessage.addListener((message, expediteur, repondre) => {
-  // Seules les pages de l'extension (popup, options) parlent au service worker, jamais un script de page.
-  if (expediteur.id !== chrome.runtime.id || !expediteur.url?.startsWith(chrome.runtime.getURL(''))) return false;
+  if (expediteur.id !== chrome.runtime.id) return false;
+  const pageExtension = Boolean(expediteur.url?.startsWith(chrome.runtime.getURL('')));
+  /** @type {Record<string, () => Promise<any>>} */
   const actions = {
-    chercher: () => chercher(message.demande),
-    retenir: () => retenir(message.demande, message.candidat),
-    tester: () => tester(message.source, message.cle),
-    etat: () => etat(),
-    'vider-cache': () => cache.vider(),
+    // Ouvert aux scripts de page (mode pastilles) : rien qui touche aux clés.
+    chercher: () => chercher(pageExtension ? message.demande : nettoyer(message.demande)),
+    reglages: () => lireReglages(stockage),
   };
-  const action = actions[/** @type {keyof typeof actions} */ (message?.type)];
+  if (pageExtension) {
+    Object.assign(actions, {
+      retenir: () => retenir(message.demande, message.candidat),
+      tester: () => tester(message.source, message.cle),
+      etat: () => etat(),
+      'vider-cache': () => cache.vider(),
+      synchroniser: () => synchroniser(),
+    });
+  }
+  const action = actions[message?.type];
   if (!action) return false;
   action().then(repondre, () => repondre({ etat: 'erreur', motif: 'inconnu' }));
   return true;
@@ -109,6 +162,7 @@ chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({ id: MENU, title: chrome.i18n.getMessage('menuChercher'), contexts: ['selection'] });
   });
+  synchroniser();
 });
 
 chrome.contextMenus.onClicked.addListener(async (info) => {

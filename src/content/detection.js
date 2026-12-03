@@ -1,16 +1,21 @@
-/**
- * Détection des films d'une page (version 0.1 : JSON-LD Movie, puis Open Graph video.movie).
+/*
+ * Détection des films d'une page (specs 001, 002, 004).
  *
- * Cette fonction est injectée telle quelle par chrome.scripting.executeScript({ func }) :
- * elle doit rester AUTONOME (aucune variable ni import extérieur) et renvoyer des données sérialisables.
- *
- * @param {Document} [doc]
- * @returns {{ titre: string, titreOriginal?: string, autresTitres?: string[], annee?: number, imdbId?: string, affiche?: string }[]}
+ * Script CLASSIQUE et AUTONOME : aucun import ni export. Il est injecté dans les pages par
+ * chrome.scripting (popup) ou par les scripts enregistrés (mode pastilles), et importé pour
+ * ses fonctions pures par le popup, le service worker et les tests. Il expose globalThis.__verdict,
+ * qui vit dans le monde isolé de l'extension : la page ne le voit pas.
  */
-export function detecterFilms(doc = document) {
-  const films = [];
-  const vus = new Set();
+(() => {
+  const VERSION = 4;
+  if (globalThis.__verdict?.version === VERSION) return;
 
+  const ANNEE_MAX = new Date().getFullYear() + 2;
+  const LIMITE = 60;
+
+  /* ---------- Outils de texte ---------- */
+
+  /** @param {unknown} v */
   const texte = (v) =>
     typeof v === 'string'
       ? v
@@ -20,77 +25,390 @@ export function detecterFilms(doc = document) {
           .replace(/\s+/g, ' ')
           .trim()
       : '';
-  const liste = (v) => (Array.isArray(v) ? v : v == null ? [] : [v]);
-  const estDeType = (noeud, type) => liste(noeud['@type']).some((t) => String(t).replace(/^.*[/:]/, '') === type);
-  const imdbDe = (...valeurs) => {
-    for (const v of valeurs.flatMap(liste)) {
-      const m = String(typeof v === 'object' && v ? v['@id'] ?? v.url ?? '' : v).match(/imdb\.com\/title\/(tt\d{5,})/);
-      if (m) return m[1];
-    }
-    return undefined;
+
+  /** Clé de regroupement : minuscules, sans accents ni ponctuation. @param {string} t */
+  const cleTitre = (t) =>
+    t
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, ' ')
+      .trim();
+
+  /** @param {unknown} v */
+  const anneeValide = (v) => {
+    const n = Number(v);
+    return Number.isInteger(n) && n >= 1888 && n <= ANNEE_MAX ? n : undefined;
   };
-  const imageDe = (v) => {
-    const premiere = liste(v)[0];
-    const url = typeof premiere === 'string' ? premiere : premiere?.url ?? premiere?.contentUrl;
-    return typeof url === 'string' && /^https?:\/\//.test(url) ? url : undefined;
-  };
+
+  /** Première année plausible d'un texte. @param {...unknown} valeurs */
   const anneeDe = (...valeurs) => {
     for (const v of valeurs) {
-      const m = String(v ?? '').match(/\b(18[89]\d|19\d\d|20\d\d)\b/);
-      if (m) return Number(m[1]);
+      for (const m of String(v ?? '').matchAll(/\b(18[89]\d|19\d\d|20\d\d)\b/g)) {
+        const a = anneeValide(m[1]);
+        if (a) return a;
+      }
     }
     return undefined;
   };
 
-  const ajouter = (film) => {
-    if (!film.titre) return;
-    const cle = film.imdbId || `${film.titre.toLowerCase()}|${film.annee ?? ''}`;
-    if (vus.has(cle)) return;
-    vus.add(cle);
-    films.push(film);
+  /** « Titre (2010) » → { titre, annee } ; sinon null. @param {string} brut */
+  const titreAnnee = (brut) => {
+    // Une seule année, à la fin : « A (2010) et B (1972) » n’est pas un titre.
+    const m = texte(brut).match(/^([^()]{1,100}?)\s*\((\d{4})\)$/);
+    const annee = m && anneeValide(m[2]);
+    return m && annee ? { titre: m[1].trim(), annee } : null;
   };
 
-  const parcourir = (noeud, profondeur = 0) => {
-    if (!noeud || typeof noeud !== 'object' || profondeur > 8) return;
-    if (Array.isArray(noeud)) {
-      noeud.forEach((n) => parcourir(n, profondeur + 1));
-      return;
-    }
-    if (estDeType(noeud, 'Movie')) {
-      const autres = liste(noeud.alternateName).map(texte).filter(Boolean);
-      ajouter({
-        titre: texte(noeud.name),
-        titreOriginal: autres[0],
-        autresTitres: autres.length ? autres : undefined,
-        annee: anneeDe(noeud.datePublished, noeud.dateCreated, noeud.releasedEvent?.startDate),
-        imdbId: imdbDe(noeud.sameAs, noeud.url, noeud['@id']),
-        affiche: imageDe(noeud.image),
-      });
-    }
-    for (const cle of ['@graph', 'itemListElement', 'item', 'mainEntity', 'workFeatured', 'about']) {
-      if (noeud[cle]) parcourir(noeud[cle], profondeur + 1);
-    }
-  };
+  /* ---------- Sites ---------- */
 
-  for (const script of doc.querySelectorAll('script[type="application/ld+json"]')) {
-    try {
-      parcourir(JSON.parse(script.textContent ?? ''));
-    } catch {
-      // JSON-LD invalide : ignoré sans bruit.
+  /** Adaptateurs connus : clé de site → fonction. Déclarés plus bas. */
+  const SITES = {};
+
+  /**
+   * Nom d'un site sans www, sans extension ni suffixe : « flemmix.co » → « flemmix », « amazon.co.uk » → « amazon ».
+   * @param {string} hote
+   */
+  function nomSite(hote) {
+    const parties = String(hote ?? '')
+      .toLowerCase()
+      .replace(/\.$/, '')
+      .split('.')
+      .filter((p) => p && p !== 'www');
+    if (parties.length >= 3 && /^(co|com|org|net|gouv|ac)$/.test(parties.at(-2) ?? '') && (parties.at(-1) ?? '').length === 2) {
+      return parties.at(-3) ?? '';
     }
+    return parties.length >= 2 ? parties.at(-2) ?? '' : parties[0] ?? '';
   }
 
-  if (!films.length) {
-    const meta = (nom) =>
-      doc.querySelector(`meta[property="${nom}"], meta[name="${nom}"]`)?.getAttribute('content')?.trim() ?? '';
+  /**
+   * Clé de site : la clé de l'adaptateur si le nom le désigne (« wiflix-pro » → « wiflix »), sinon le nom.
+   * @param {string} hote
+   */
+  function cleSite(hote) {
+    const nom = nomSite(hote);
+    for (const cle of Object.keys(SITES)) {
+      if (nom === cle || (nom.startsWith(cle) && !/^[a-z]/.test(nom.slice(cle.length)))) return cle;
+    }
+    return nom;
+  }
+
+  /* ---------- Collecte ---------- */
+
+  /**
+   * @typedef {{
+   *   titre: string, titreOriginal?: string, autresTitres?: string[], annee?: number, imdbId?: string,
+   *   affiche?: string, source: string, ancre?: Element | null, carte?: Element | null,
+   *   autres?: Element[],
+   * }} Film
+   */
+
+  function creerCollecte() {
+    /** @type {Film[]} */
+    const films = [];
+    /** @type {Map<string, Film[]>} */
+    const parTitre = new Map();
+
+    /** @param {Film} film */
+    function ajouter(film) {
+      film.titre = texte(film.titre);
+      if (!film.titre || film.titre.length > 150) return;
+      const cle = cleTitre(film.titre);
+      if (!cle) return;
+      const memes = parTitre.get(cle) ?? [];
+      const existant = film.imdbId
+        ? memes.find((f) => f.imdbId === film.imdbId) ?? memes.find((f) => !f.imdbId && (!f.annee || !film.annee || f.annee === film.annee))
+        : memes.find((f) => !f.annee || !film.annee || f.annee === film.annee);
+      if (existant) {
+        existant.annee ??= film.annee;
+        existant.imdbId ??= film.imdbId;
+        existant.affiche ??= film.affiche;
+        existant.titreOriginal ??= film.titreOriginal;
+        // Même film cité ailleurs (grille et colonne latérale) : chaque titre aura sa pastille.
+        const a = film.ancre;
+        const b = existant.ancre;
+        if (a && b && a !== b && !a.contains(b) && !b.contains(a) && !existant.autres?.includes(a)) (existant.autres ??= []).push(a);
+        existant.ancre ??= film.ancre;
+        existant.carte ??= film.carte;
+        return;
+      }
+      memes.push(film);
+      parTitre.set(cle, memes);
+      films.push(film);
+    }
+    return { films, ajouter };
+  }
+
+  /** @param {Element | null | undefined} el */
+  const estVerdict = (el) => Boolean(el?.closest?.('[data-verdict]'));
+
+  /* ---------- 1. Données structurées ---------- */
+
+  /** @param {Document} doc @param {(f: Film) => void} ajouter */
+  function lireDonneesStructurees(doc, ajouter) {
+    const liste = (v) => (Array.isArray(v) ? v : v == null ? [] : [v]);
+    const estDeType = (noeud, type) => liste(noeud['@type']).some((t) => String(t).replace(/^.*[/:]/, '') === type);
+    const imdbDe = (...valeurs) => {
+      for (const v of valeurs.flatMap(liste)) {
+        const m = String(typeof v === 'object' && v ? v['@id'] ?? v.url ?? '' : v).match(/imdb\.com\/title\/(tt\d{5,})/);
+        if (m) return m[1];
+      }
+      return undefined;
+    };
+    const imageDe = (v) => {
+      const premiere = liste(v)[0];
+      const url = typeof premiere === 'string' ? premiere : premiere?.url ?? premiere?.contentUrl;
+      return typeof url === 'string' && /^https?:\/\//.test(url) ? url : undefined;
+    };
+    let trouves = 0;
+    const parcourir = (noeud, profondeur = 0) => {
+      if (!noeud || typeof noeud !== 'object' || profondeur > 8) return;
+      if (Array.isArray(noeud)) {
+        noeud.forEach((n) => parcourir(n, profondeur + 1));
+        return;
+      }
+      if (estDeType(noeud, 'Movie')) {
+        const autres = liste(noeud.alternateName).map(texte).filter(Boolean);
+        trouves++;
+        ajouter({
+          titre: texte(noeud.name),
+          titreOriginal: autres[0],
+          autresTitres: autres.length ? autres : undefined,
+          annee: anneeDe(noeud.datePublished, noeud.dateCreated, noeud.releasedEvent?.startDate),
+          imdbId: imdbDe(noeud.sameAs, noeud.url, noeud['@id']),
+          affiche: imageDe(noeud.image),
+          source: 'jsonld',
+        });
+      }
+      for (const cle of ['@graph', 'itemListElement', 'item', 'mainEntity', 'workFeatured', 'about']) {
+        if (noeud[cle]) parcourir(noeud[cle], profondeur + 1);
+      }
+    };
+    for (const script of doc.querySelectorAll('script[type="application/ld+json"]')) {
+      try {
+        parcourir(JSON.parse(script.textContent ?? ''));
+      } catch {
+        // JSON-LD invalide : ignoré sans bruit.
+      }
+    }
+    if (trouves) return;
+    const meta = (nom) => doc.querySelector(`meta[property="${nom}"], meta[name="${nom}"]`)?.getAttribute('content')?.trim() ?? '';
     if (/^video\.movie$/i.test(meta('og:type'))) {
       const brut = texte(meta('og:title'));
       const annee = anneeDe(brut.match(/\((\d{4})\)/)?.[1]);
       // « Titre (2010) ⭐ 8.8 | … » : tout ce qui suit l'année tombe ; sans année, seul le nom du site après « | ».
       const titre = (annee ? brut.replace(/\s*\(\d{4}\).*$/, '') : brut.replace(/\s+\|\s+[^|]+$/, '')).trim();
-      ajouter({ titre, annee, imdbId: imdbDe(meta('og:url'), doc.location?.href), affiche: imageDe(meta('og:image')) });
+      ajouter({ titre, annee, imdbId: imdbDe(meta('og:url'), doc.location?.href), affiche: imageDe(meta('og:image')), source: 'og' });
     }
   }
 
-  return films.slice(0, 60);
-}
+  /** Titre principal de la page s'il correspond au film (fiche) : sert d'ancre à la pastille. @param {Document} doc @param {string} titre */
+  function ancrePrincipale(doc, titre) {
+    const cle = cleTitre(titre);
+    for (const h of doc.querySelectorAll('h1, h2')) {
+      if (!estVerdict(h) && cleTitre(h.textContent ?? '') === cle) return h;
+    }
+    return null;
+  }
+
+  /* ---------- 2. Adaptateurs (spec 004) ---------- */
+
+  /** @param {ParentNode} racine @param {string} selecteur */
+  const tous = (racine, selecteur) => /** @type {Element[]} */ ([...racine.querySelectorAll(selecteur)]);
+  /** @param {Element | null | undefined} el */
+  const contenu = (el) => texte(el?.textContent ?? '');
+  /** @param {Element | null | undefined} el @param {string} nom */
+  const attribut = (el, nom) => texte(el?.getAttribute(nom) ?? '');
+
+  // Modèle DLE (Flemmix, Wiflix) : cartes .mov avec un lien « Titre (année) », colonne latérale.
+  const dle = (doc) => [
+    ...tous(doc, '.mov a.mov-t, a.mov-t').map((a) => {
+      const ta = titreAnnee(contenu(a));
+      return { titre: ta?.titre ?? contenu(a), annee: ta?.annee, ancre: a, carte: a.closest('.mov')?.querySelector('.mov-i, .img-box') ?? null };
+    }),
+    ...tous(doc, '.mov-side-title').map((el) => {
+      const ta = titreAnnee(contenu(el));
+      return { titre: ta?.titre ?? contenu(el), annee: ta?.annee, ancre: el, carte: null };
+    }),
+  ];
+  SITES.flemmix = dle;
+  SITES.wiflix = dle;
+
+  SITES.allocine = (doc) =>
+    tous(doc, '.entity-card, .card.entity-card').map((carte) => {
+      const a = carte.querySelector('.meta-title-link, .meta-title a, .meta-title');
+      return {
+        titre: contenu(a),
+        annee: anneeDe(contenu(carte.querySelector('.meta-body-info .date, .date'))),
+        ancre: a,
+        carte: carte.querySelector('.thumbnail, figure'),
+      };
+    });
+
+  // Netflix : vignettes connectées (.title-card) ; page publique (data-uia="titleId-…", JSON-LD en plus).
+  SITES.netflix = (doc) =>
+    tous(doc, '.title-card a[aria-label], a.slider-refocus[aria-label], a[data-uia^="titleId-"][aria-label]').map((a) => {
+      const carte = a.closest('.title-card-container, .title-card, .slider-item') ?? a;
+      const titre = attribut(a, 'aria-label').replace(/^(go to|accéder à|aller à|voir)\s+/i, '') || contenu(carte.querySelector('.fallback-text'));
+      return { titre, ancre: null, carte };
+    });
+
+  // Prime Video (primevideo.com et amazon.*/gp/video) : cartes data-card-title.
+  const prime = (doc) =>
+    tous(doc, '[data-card-title], article[data-testid="card"] a[aria-label]').map((el) => ({
+      titre: attribut(el, 'data-card-title') || attribut(el, 'aria-label'),
+      ancre: null,
+      carte: el.closest('article, [data-testid="card"], li') ?? el,
+    }));
+  SITES.primevideo = prime;
+  SITES.amazon = (doc) => (doc.location?.pathname?.includes('/video') ? prime(doc) : []);
+
+  SITES.disneyplus = (doc) =>
+    tous(doc, 'a[data-testid="set-item"], a[data-item-id]').map((a) => ({
+      titre: attribut(a, 'aria-label').split(/[,.]\s/)[0] || attribut(a.querySelector('img[alt]'), 'alt'),
+      ancre: null,
+      carte: a,
+    }));
+
+  SITES.canalplus = (doc) =>
+    tous(doc, '[data-testid="tile"] img[alt], a[href*="/cinema/"] img[alt]').map((img) => ({
+      titre: attribut(img, 'alt'),
+      ancre: null,
+      carte: img.closest('a, [data-testid="tile"]') ?? img.parentElement,
+    }));
+
+  SITES.senscritique = (doc) =>
+    tous(doc, 'a[href*="/film/"][data-testid="product-title"], [data-testid="product-list-item"] a[href*="/film/"]').map((a) => {
+      const bloc = a.closest('[data-testid="product-list-item"], article, li') ?? a.parentElement;
+      return { titre: contenu(a), annee: anneeDe(contenu(bloc?.querySelector('[data-testid="date-release"], [data-testid="product-infos"]')) || contenu(bloc).match(/\((\d{4})\)/)?.[1]), ancre: a, carte: null };
+    });
+
+  SITES.letterboxd = (doc) =>
+    tous(doc, '[data-item-name], [data-film-name]').map((el) => {
+      const nom = attribut(el, 'data-item-full-display-name') || attribut(el, 'data-item-name') || attribut(el, 'data-film-name');
+      const ta = titreAnnee(nom);
+      return {
+        titre: ta?.titre ?? nom,
+        annee: ta?.annee ?? anneeValide(el.getAttribute('data-film-release-year')),
+        ancre: null,
+        carte: el.closest('li, .poster-container') ?? el,
+      };
+    });
+
+  /** @param {Document} doc @param {(f: Film) => void} ajouter */
+  function lireSite(doc, ajouter) {
+    const adaptateur = SITES[cleSite(doc.location?.hostname ?? '')];
+    if (!adaptateur) return;
+    try {
+      for (const f of adaptateur(doc)) {
+        if (f?.titre && !estVerdict(f.ancre ?? f.carte)) ajouter({ ...f, source: 'site' });
+      }
+    } catch {
+      // Adaptateur dépassé par une refonte du site : la détection générique prend le relais.
+    }
+  }
+
+  /* ---------- 3. Détection générique (spec 002) ---------- */
+
+  const SELECTEUR_TITRES = 'a, h1, h2, h3, h4, h5, h6, strong, b, em, cite, dt, td, li, figcaption, span, p';
+
+  /** @param {Document} doc @param {(f: Film) => void} ajouter */
+  function lireTitresAnnees(doc, ajouter) {
+    /** @type {Element[]} */
+    const retenus = [];
+    for (const el of doc.body?.querySelectorAll(SELECTEUR_TITRES) ?? []) {
+      const brut = el.textContent ?? '';
+      if (brut.length > 140 || !brut.includes('(')) continue;
+      const ta = titreAnnee(brut);
+      if (!ta || estVerdict(el)) continue;
+      // L'élément le plus intérieur : <li><b>Titre (2001)</b></li> → le <b>.
+      const precedent = retenus.at(-1);
+      if (precedent && precedent.contains(el) && texte(precedent.textContent ?? '') === texte(brut)) retenus.pop();
+      retenus.push(el);
+    }
+    for (const el of retenus) {
+      const ta = titreAnnee(el.textContent ?? '');
+      if (ta) ajouter({ ...ta, ancre: el, carte: null, source: 'titre' });
+    }
+  }
+
+  /** @param {Document} doc @param {(f: Film) => void} ajouter */
+  function lireAffiches(doc, ajouter) {
+    const nom = nomSite(doc.location?.hostname ?? '');
+    const bruit = new RegExp(
+      `^((affiche|poster|bande[- ]annonce)( du film)?\\s*:?\\s*)+|\\b(en streaming|streaming|film complet|vostfr|vf|hd)\\b|${nom ? `\\b${nom.replace(/[^a-z0-9]/g, '')}\\b` : '(?!)'}`,
+      'gi',
+    );
+    for (const img of /** @type {NodeListOf<HTMLImageElement>} */ (doc.body?.querySelectorAll('img[alt]') ?? [])) {
+      if (estVerdict(img)) continue;
+      const alt = texte(img.getAttribute('alt') ?? '');
+      if (alt.length < 2 || alt.length > 100) continue;
+      const rect = img.getBoundingClientRect?.();
+      const largeur = rect?.width || Number(img.getAttribute('width')) || 0;
+      const hauteur = rect?.height || Number(img.getAttribute('height')) || 0;
+      const ta = titreAnnee(alt.replace(bruit, ' ').replace(/\s+/g, ' ').trim());
+      if (largeur && hauteur) {
+        const rapport = hauteur / largeur;
+        if (largeur < 50 || rapport < 1.25 || rapport > 1.65) continue;
+      } else if (!ta) continue;
+      const titre = ta?.titre ?? texte(alt.replace(bruit, ' '));
+      if (!titre || titre.length < 2) continue;
+      ajouter({ titre, annee: ta?.annee, ancre: null, carte: img.closest('a, figure') ?? img.parentElement, affiche: /^https:\/\//.test(img.currentSrc || img.src) ? img.currentSrc || img.src : undefined, source: 'affiche' });
+    }
+  }
+
+  /* ---------- Point d'entrée ---------- */
+
+  /**
+   * Tous les films de la page, avec leurs éléments (pour repérer et poser les pastilles).
+   * @param {Document} [doc]
+   * @param {{ limite?: number }} [options]
+   * @returns {Film[]}
+   */
+  function detecter(doc = document, { limite = LIMITE } = {}) {
+    const { films, ajouter } = creerCollecte();
+    lireDonneesStructurees(doc, ajouter);
+    for (const f of films) f.ancre ??= ancrePrincipale(doc, f.titre);
+    lireSite(doc, ajouter);
+    lireTitresAnnees(doc, ajouter);
+    lireAffiches(doc, ajouter);
+    return films.slice(0, limite);
+  }
+
+  /** @type {Film[]} */
+  let derniers = [];
+
+  /** Version transmissible au popup (sans éléments du DOM), gardée pour « repérer ». */
+  function detecterPourPopup() {
+    derniers = detecter(document);
+    return derniers.map((f, index) => ({
+      titre: f.titre,
+      titreOriginal: f.titreOriginal,
+      autresTitres: f.autresTitres,
+      annee: f.annee,
+      imdbId: f.imdbId,
+      affiche: f.affiche,
+      source: f.source,
+      index,
+      reperable: Boolean(f.ancre || f.carte),
+    }));
+  }
+
+  /** Fait défiler jusqu'au film et l'entoure deux secondes. @param {number} index */
+  function reperer(index) {
+    const el = derniers[index]?.ancre ?? derniers[index]?.carte;
+    if (!(el instanceof HTMLElement)) return false;
+    const reduit = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ block: 'center', behavior: reduit ? 'auto' : 'smooth' });
+    const avant = { outline: el.style.outline, offset: el.style.outlineOffset };
+    el.style.outline = '3px solid #f59e0b';
+    el.style.outlineOffset = '3px';
+    setTimeout(() => {
+      el.style.outline = avant.outline;
+      el.style.outlineOffset = avant.offset;
+    }, 2000);
+    return true;
+  }
+
+  globalThis.__verdict = { version: VERSION, nomSite, cleSite, sites: Object.keys(SITES), titreAnnee, detecter, detecterPourPopup, reperer };
+})();

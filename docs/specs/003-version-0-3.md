@@ -1,0 +1,33 @@
+# 003 : version 0.3, mode pastilles et permissions par site
+
+- Statut : livrée (3 décembre 2026), lancée sur demande directe de l'utilisateur
+- Lot : 0.3 (docs/PLAN.md § 8) ; ADR 0003
+
+## Contexte
+
+Second mode du plan : une pastille colorée posée à côté de chaque titre, sans ouvrir le popup. Il demande de lire la page à chaque visite, donc une autorisation par site, demandée au moment où l'utilisateur active les pastilles.
+
+## Critères d'acceptation
+
+- [ ] Popup : choix « Liste / Pastilles sur la page » pour le site ouvert. « Pastilles » demande l'accès au site (`optional_host_permissions`, `chrome.permissions.request`) ; refusé, le mode reste « Liste ». « Liste » retire l'accès et les pastilles déjà posées.
+- [ ] Les sites en mode pastilles reçoivent `detection.js` et `pastilles.js` par `chrome.scripting.registerContentScripts`, tenus à jour à chaque changement d'autorisation ou de réglage ; les pastilles apparaissent aussi tout de suite sur l'onglet ouvert.
+- [ ] Pastille dans un **Shadow DOM fermé**, posée après le titre, ou au coin de l'affiche si son conteneur est déjà positionné ; aucun style global injecté. Au survol ou au focus : titre, année, IMDb (votes), Rotten Tomatoes, Metacritic, lien « Voir sur IMDb ».
+- [ ] Pas de pastille pour un film incertain, introuvable ou en erreur.
+- [ ] Seuls les films visibles (et 200 px autour) sont cherchés (`IntersectionObserver`) ; les ajouts de la page (défilement infini) sont repris par un `MutationObserver` regroupé, qui ignore les pastilles de Verdict.
+- [ ] **Atténuer** : option qui grise les films sous un seuil (6 par défaut) ; retirée proprement avec les pastilles.
+- [ ] Options : mode par défaut (Liste ou Pastilles : avec Pastilles, le popup propose d'activer un site nouveau en un clic), atténuer et son seuil, liste des sites en mode pastilles avec « Retirer » (qui retire aussi l'autorisation), option « Pastilles sur tous les sites » (une autorisation large, demandée explicitement ; un site passé en « Liste » en est exclu).
+- [ ] Les scripts de page ne parlent au service worker que pour `chercher` et `reglages` ; ils ne voient jamais les clés.
+
+## Vérification
+
+Vitest sur jsdom : pose, survol, atténuation, retrait, pas de pastille pour un incertain, pas de boucle avec le `MutationObserver` ; calcul des scripts enregistrés. Parcours Chromium : enregistrement réel des scripts pour une origine accordée et pastilles sur une page servie.
+
+## Hors périmètre
+
+Adaptateurs dédiés et domaines changeants (0.4).
+
+## Notes de livraison
+
+- Pastilles vérifiées dans Chromium sur une page DLE servie localement : enregistrement du script, pose, bulle au survol, retrait quand le site quitte la liste. L'autorisation était pré-accordée (la demande ne se clique pas en headless).
+- Un même film cité deux fois (grille et colonne latérale) reçoit une pastille à chaque titre.
+- Non vérifié : la demande d'autorisation réelle dans Brave, le comportement sur de très longues pages.

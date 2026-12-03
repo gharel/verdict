@@ -6,7 +6,7 @@ Les demandes explicites de l'utilisateur priment sur ce document.
 
 ## État du projet
 
-**Version 0.1 livrée le 3 décembre 2026** (spec 001) : options et clés, recherche TMDB et OMDb avec cache et quota, détection JSON-LD et Open Graph, mode liste, menu contextuel. Prochaine étape : spec 002, version 0.2 (`docs/PLAN.md` § 8). Validés : nom Verdict, deux clés (TMDB, OMDb) dont une seule suffit, distribution par zip seulement, marque neutre de shadcn, films d'abord et séries en 0.5, sites à adaptateur dédié (§ 3 du plan).
+**Versions 0.1 à 0.4 livrées le 3 décembre 2026** (specs 001 à 004) : clés, recherche TMDB et OMDb avec cache et quota, mode liste, menu contextuel ; détection générique (« Titre (année) », affiches) ; mode pastilles par site (`registerContentScripts`, autorisations facultatives), seuils et atténuation ; adaptateurs dédiés et domaines changeants. Prochaine étape : version 0.5, séries (`docs/PLAN.md` § 8). Validés : nom Verdict, deux clés (TMDB, OMDb) dont une seule suffit, distribution par zip seulement, marque neutre de shadcn, films d'abord et séries en 0.5, sites à adaptateur dédié (§ 3 du plan).
 
 ## Le produit
 
@@ -17,7 +17,7 @@ Une extension Manifest V3 pour Brave (et tout navigateur Chromium, ordinateur se
 ```
 manifest.json
 src/background/      Service worker : appels TMDB et OMDb, cache, quota, vérification de version
-src/content/         detection.js : fonction AUTONOME injectée par executeScript (aucun import) ; à venir : pastilles, adaptateurs (src/content/sites/)
+src/content/         Scripts CLASSIQUES (IIFE, aucun import) : detection.js (adaptateurs, détection générique, expose globalThis.__verdict) et pastilles.js (mode pastilles)
 src/popup/           Mode liste
 src/options/         Clés, mode par défaut, seuils, sites autorisés
 src/shared/          Logique pure : couleurs, correspondance des titres, reconnaissance des domaines, messages
@@ -41,6 +41,8 @@ docs/                PLAN.md, adr/, specs/, captures/ (captures de la maquette)
 | `npm run icones` | PNG des icônes depuis `icones/verdict.svg` (Playwright requis, voir `outils/icones.mjs`) |
 
 Charger l'extension en développement : `brave://extensions`, mode développeur, « Charger l'extension non empaquetée », choisir la racine du dépôt ; après une modification, bouton « Recharger ». Pages de test : `npx serve tests/pages` (les extensions ne lisent pas `file://` sans l'autorisation « Accès aux URL de fichier »).
+
+Mode pastilles en test automatisé : une demande d'autorisation ne se clique pas en headless ; charger une copie de l'extension dont `host_permissions` contient le site de test, et servir la page par `ctx.route`.
 
 Test automatisé dans Chromium (Playwright) : `--load-extension` exige `ignoreDefaultArgs: ['--disable-extensions']` et `--disable-features=DisableLoadExtensionCommandLineSwitch` ; `activeTab` ne se simule pas, la détection réelle se vérifie à la main.
 

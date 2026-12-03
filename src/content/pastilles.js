@@ -1,0 +1,215 @@
+/*
+ * Mode pastilles (spec 003). Script CLASSIQUE injecté après detection.js dans les sites autorisés.
+ * Il ne voit jamais les clés : il demande les notes et les réglages au service worker.
+ * Chaque pastille vit dans un Shadow DOM fermé ; aucun style global n'est injecté dans la page.
+ */
+(() => {
+  if (globalThis.__verdictPastilles) return;
+  const V = globalThis.__verdict;
+  if (!V) return;
+
+  const MARGE = '200px';
+  const DELAI_BALAYAGE = 400;
+  /** @type {{ seuils: { orange: number, jaune: number, vert: number }, attenuer: { actif: boolean, sous: number } }} */
+  let reglages = { seuils: { orange: 5, jaune: 7, vert: 8 }, attenuer: { actif: false, sous: 6 } };
+
+  /** @type {WeakSet<Element>} */
+  const vus = new WeakSet();
+  /** @type {Map<Element, any>} */
+  const filmDe = new Map();
+  /** @type {Map<string, Promise<any>>} */
+  const recherches = new Map();
+  /** @type {Element[]} */
+  const hotes = [];
+  /** @type {{ el: HTMLElement, opacity: string, filter: string }[]} */
+  const attenues = [];
+  let actif = true;
+
+  const arrondir = (n) => Math.round(n * 10) / 10;
+  const couleur = (note) => {
+    if (typeof note !== 'number' || !Number.isFinite(note)) return 'gris';
+    const n = arrondir(note);
+    const s = reglages.seuils;
+    return n >= s.vert ? 'vert' : n >= s.jaune ? 'jaune' : n >= s.orange ? 'orange' : 'rouge';
+  };
+  const ecrire = (note) => arrondir(note).toFixed(1).replace('.', ',');
+  const t = (cle, ...v) => {
+    try {
+      return chrome.i18n.getMessage(cle, v.map(String)) || cle;
+    } catch {
+      return cle;
+    }
+  };
+
+  /** Message au service worker ; null si l'extension a été rechargée entre-temps. */
+  async function envoyer(message) {
+    try {
+      return await chrome.runtime.sendMessage(message);
+    } catch {
+      arreter();
+      return null;
+    }
+  }
+
+  const STYLE = `
+    :host { all: initial; display: inline-block; vertical-align: middle; margin-inline: 6px 4px; position: relative; z-index: 2147483000; line-height: 1; }
+    :host([data-coin]) { position: absolute; top: 6px; right: 6px; margin: 0; }
+    .note { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-width: 36px; height: 24px; padding: 0 7px; border-radius: 12px;
+      font: 600 13px/1 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-variant-numeric: tabular-nums; cursor: default; box-shadow: 0 1px 4px rgb(0 0 0 / 0.35); }
+    .note:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+    .rouge { background: oklch(0.53 0.2 27); color: #fff; }
+    .orange { background: oklch(0.76 0.15 62); color: oklch(0.2 0 0); }
+    .jaune { background: oklch(0.88 0.16 96); color: oklch(0.2 0 0); }
+    .vert { background: oklch(0.52 0.13 150); color: #fff; }
+    .bulle { display: none; position: absolute; top: calc(100% + 6px); right: 0; width: 230px; padding: 12px; border-radius: 10px; box-sizing: border-box;
+      background: #fff; color: #0a0a0a; border: 1px solid #e5e5e5; box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.2);
+      font: 400 12px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; text-align: left; white-space: normal; }
+    :host(:hover) .bulle, :host(:focus-within) .bulle { display: grid; gap: 8px; }
+    .titre { margin: 0; font-size: 13px; font-weight: 600; }
+    dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; }
+    dt { color: #737373; } dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+    a { color: inherit; font-weight: 500; }
+    @media (prefers-color-scheme: dark) { .bulle { background: #171717; color: #fafafa; border-color: #333; } dt { color: #a3a3a3; } }
+  `;
+
+  /** @param {Element} _el @param {any} f @param {any} film */
+  function poser(_el, f, film) {
+    const hote = document.createElement('span');
+    hote.setAttribute('data-verdict', '');
+    const ombre = hote.attachShadow({ mode: 'closed' });
+    const style = document.createElement('style');
+    style.textContent = STYLE;
+    const c = couleur(film.note);
+    const libelle = t(film.source === 'tmdb' ? 'noteTmdb' : 'noteImdb', ecrire(film.note));
+    const note = document.createElement('span');
+    note.className = `note ${c}`;
+    note.tabIndex = 0;
+    note.setAttribute('role', 'img');
+    note.setAttribute('aria-label', libelle);
+    note.textContent = ecrire(film.note);
+
+    const bulle = document.createElement('div');
+    bulle.className = 'bulle';
+    const titre = document.createElement('p');
+    titre.className = 'titre';
+    titre.textContent = film.annee ? `${f.titre} (${film.annee})` : f.titre;
+    const dl = document.createElement('dl');
+    const ligne = (nom, valeur) => {
+      if (valeur === null || valeur === undefined || valeur === '') return;
+      const dt = document.createElement('dt');
+      dt.textContent = nom;
+      const dd = document.createElement('dd');
+      dd.textContent = valeur;
+      dl.append(dt, dd);
+    };
+    ligne(film.source === 'tmdb' ? 'TMDB' : 'IMDb', film.votes ? `${ecrire(film.note)} · ${t('votes', film.votes.toLocaleString('fr-FR'))}` : ecrire(film.note));
+    ligne('Rotten Tomatoes', film.rottenTomatoes != null ? `${film.rottenTomatoes}${String.fromCharCode(0x202f)}%` : null);
+    ligne('Metacritic', film.metacritic != null ? String(film.metacritic) : null);
+    const lien = document.createElement('a');
+    lien.href = film.lien;
+    lien.target = '_blank';
+    lien.rel = 'noopener noreferrer';
+    lien.textContent = t(film.source === 'tmdb' && !film.imdbId ? 'voirTmdb' : 'voirImdb');
+    bulle.append(titre, dl, lien);
+    ombre.append(style, note, bulle);
+
+    // Après le titre ; au coin de l'affiche seulement si son conteneur est déjà positionné.
+    const coin = !f.ancre && f.carte instanceof HTMLElement && getComputedStyle(f.carte).position !== 'static';
+    if (coin) {
+      hote.setAttribute('data-coin', '');
+      f.carte.append(hote);
+    } else if (f.ancre) {
+      f.ancre.after(hote);
+    } else if (f.carte) {
+      f.carte.after(hote);
+    } else return;
+    hotes.push(hote);
+
+    if (reglages.attenuer.actif && arrondir(film.note) < reglages.attenuer.sous) {
+      const cible = /** @type {HTMLElement | null} */ (f.carte ?? f.ancre);
+      if (cible instanceof HTMLElement) {
+        attenues.push({ el: cible, opacity: cible.style.opacity, filter: cible.style.filter });
+        cible.style.opacity = '0.35';
+        cible.style.filter = 'grayscale(0.8)';
+      }
+    }
+  }
+
+  /** @param {any} f */
+  function demande(f) {
+    return { titre: f.titre, titreOriginal: f.titreOriginal, autresTitres: f.autresTitres, annee: f.annee, imdbId: f.imdbId };
+  }
+
+  /** @param {Element} el */
+  async function traiter(el) {
+    const f = filmDe.get(el);
+    if (!f || !actif) return;
+    const cle = `${f.imdbId ?? ''}|${f.titre.toLowerCase()}|${f.annee ?? ''}`;
+    if (!recherches.has(cle)) recherches.set(cle, envoyer({ type: 'chercher', demande: demande(f) }));
+    const r = await recherches.get(cle);
+    if (!actif || r?.etat !== 'trouve' || r.film.note === null) return;
+    poser(el, f, r.film);
+  }
+
+  const observateur =
+    'IntersectionObserver' in globalThis
+      ? new IntersectionObserver(
+          (entrees) => {
+            for (const e of entrees) {
+              if (!e.isIntersecting) continue;
+              observateur?.unobserve(e.target);
+              traiter(e.target);
+            }
+          },
+          { rootMargin: MARGE },
+        )
+      : null;
+
+  function balayer() {
+    if (!actif) return;
+    for (const film of V.detecter(document, { limite: 500 })) {
+      const occurrences = [film, ...(film.autres ?? []).map((ancre) => ({ ...film, ancre, carte: null }))];
+      for (const f of occurrences) {
+        const el = f.ancre ?? f.carte;
+        if (!el || vus.has(el)) continue;
+        vus.add(el);
+        filmDe.set(el, f);
+        if (observateur) observateur.observe(el);
+        else traiter(el);
+      }
+    }
+  }
+
+  let minuteur = 0;
+  const mutations = new MutationObserver((liste) => {
+    // Nos propres pastilles ne relancent pas la détection.
+    const utile = liste.some((m) => [...m.addedNodes].some((n) => n.nodeType === 1 && !(/** @type {Element} */ (n).hasAttribute?.('data-verdict'))));
+    if (!utile) return;
+    clearTimeout(minuteur);
+    minuteur = setTimeout(balayer, DELAI_BALAYAGE);
+  });
+
+  function arreter() {
+    actif = false;
+    clearTimeout(minuteur);
+    mutations.disconnect();
+    observateur?.disconnect();
+    for (const h of hotes.splice(0)) h.remove();
+    for (const a of attenues.splice(0)) {
+      a.el.style.opacity = a.opacity;
+      a.el.style.filter = a.filter;
+    }
+    filmDe.clear();
+    delete globalThis.__verdictPastilles;
+  }
+
+  globalThis.__verdictPastilles = { arreter, balayer };
+
+  (async () => {
+    const r = await envoyer({ type: 'reglages' });
+    if (r?.seuils) reglages = r;
+    if (!actif) return;
+    balayer();
+    mutations.observe(document.body ?? document.documentElement, { childList: true, subtree: true });
+  })();
+})();

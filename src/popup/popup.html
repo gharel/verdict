@@ -15,6 +15,7 @@
   <symbol id="i-cle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></symbol>
   <symbol id="i-film" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18"/><path d="M3 7.5h4"/><path d="M3 12h18"/><path d="M3 16.5h4"/><path d="M17 3v18"/><path d="M17 7.5h4"/><path d="M17 16.5h4"/></symbol>
   <symbol id="i-interdit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></symbol>
+  <symbol id="i-viser" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="22" x2="18" y1="12" y2="12"/><line x1="6" x2="2" y1="12" y2="12"/><line x1="12" x2="12" y1="6" y2="2"/><line x1="12" x2="12" y1="22" y2="18"/></symbol>
   <symbol id="i-alerte" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></symbol>
 </svg>
 
@@ -25,6 +26,14 @@
       <button class="ui-btn ui-btn--ghost ui-btn--icon ui-btn--sm" type="button" id="bouton-options" data-i18n-aria-label="options" data-i18n-title="options">
         <svg width="16" height="16" aria-hidden="true"><use href="#i-reglages"/></svg>
       </button>
+    </div>
+    <div class="ui-tabs ui-tabs--block" role="radiogroup" id="modes" data-i18n-aria-label="modeSite" hidden>
+      <button class="ui-tabs__trigger" type="button" role="radio" aria-checked="true" data-mode="liste" data-i18n="modeListe"></button>
+      <button class="ui-tabs__trigger" type="button" role="radio" aria-checked="false" data-mode="pastilles" data-i18n="modePastilles"></button>
+    </div>
+    <div class="proposition" id="proposition" hidden>
+      <p id="proposition-texte"></p>
+      <button class="ui-btn ui-btn--sm" type="button" id="proposition-action"></button>
     </div>
     <div class="outils" id="outils" hidden>
       <span class="outils__compte" id="compte"></span>
@@ -45,6 +54,7 @@
 
   <ul class="liste" id="liste" aria-live="polite" hidden></ul>
   <p class="vide" id="aucun-au-dessus" hidden></p>
+  <p class="non-reconnus" id="non-reconnus" hidden></p>
 
   <section class="vide" id="vide" hidden>
     <span class="vide__icone"><svg width="20" height="20" aria-hidden="true"><use id="vide-icone" href="#i-film"/></svg></span>

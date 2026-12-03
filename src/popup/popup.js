@@ -1,20 +1,24 @@
-// Popup : mode liste (docs/specs/001-version-0-1.md). Aucun appel réseau ici : tout passe par le service worker.
+// Popup : mode liste et choix du mode par site (specs 001 à 004). Aucun appel réseau ici : tout passe par le service worker.
+import '../content/detection.js'; // fonctions pures de __verdict (cleSite)
 import { t, traduirePage } from '../shared/i18n.js';
 import { couleurNote, formaterNote } from '../shared/notes.js';
-import { detecterFilms } from '../content/detection.js';
+import { lireReglages } from '../shared/reglages.js';
+import { FICHIERS_PASTILLES, TOUS_LES_SITES, autresDomaines, motifOrigine } from '../shared/pastilles.js';
 
 /** Sélection envoyée par le menu contextuel, valable une minute. */
 const DUREE_SELECTION = 60 * 1000;
 /** Espace fine insécable avant « % ». */
 const ESPACE_FINE = String.fromCharCode(0x202f);
+/** Sources de la détection générique : leurs titres introuvables sont résumés, pas listés. */
+const GENERIQUES = new Set(['titre', 'affiche']);
 
-/**
- * @typedef {{ id: number, demande: any, resultat: any | null }} Ligne
- */
+/** @typedef {{ id: number, demande: any, resultat: any | null }} Ligne */
 const etat = {
   /** @type {Ligne[]} */ lignes: [],
   filtre: 0,
   /** @type {string | null} */ mode: null,
+  seuils: { orange: 5, jaune: 7, vert: 8 },
+  /** @type {{ id: number, origine: string, hote: string } | null} */ onglet: null,
 };
 
 /** @param {string} id */
@@ -39,6 +43,18 @@ function creer(balise, attributs = {}, enfants = []) {
   return el;
 }
 
+/** @param {string} id */
+function icone(id) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('width', '16');
+  svg.setAttribute('height', '16');
+  svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  use.setAttribute('href', id);
+  svg.append(use);
+  return svg;
+}
+
 /** @param {'sansCle' | 'aucunFilm' | 'pageInterdite'} cas */
 function afficherVide(cas) {
   const icones = { sansCle: '#i-cle', aucunFilm: '#i-film', pageInterdite: '#i-interdit' };
@@ -51,14 +67,20 @@ function afficherVide(cas) {
   $('outils').hidden = true;
 }
 
-/** @param {string | null} motif */
-function afficherAlerte(motif) {
-  $('alerte').hidden = !motif;
-  if (motif) $('alerte-texte').textContent = t(`erreur_${motif.replace(/-/g, "_")}`);
+/** @param {string | null} texte */
+function afficherAlerte(texte) {
+  $('alerte').hidden = !texte;
+  if (texte) $('alerte-texte').textContent = texte;
 }
+
+/** @param {string} motif */
+const messageErreur = (motif) => t(`erreur_${motif.replace(/-/g, '_')}`);
 
 /** @param {string | undefined} url */
 const urlSure = (url) => (typeof url === 'string' && /^https:\/\//.test(url) ? url : null);
+
+/** @param {Ligne} ligne */
+const nonReconnue = (ligne) => GENERIQUES.has(ligne.demande.source) && ligne.resultat?.etat === 'introuvable';
 
 /** @param {Ligne} ligne */
 function rang(ligne) {
@@ -92,9 +114,20 @@ function pastille(ligne) {
   const r = ligne.resultat;
   if (!r) return creer('span', { class: 'note note--attente', 'aria-label': t('noteEnAttente'), texte: '0,0' });
   const note = r.etat === 'trouve' ? r.film.note : null;
-  const couleur = couleurNote(note);
+  const couleur = couleurNote(note, etat.seuils);
   const libelle = note === null ? t('sansNote') : t(r.film.source === 'tmdb' ? 'noteTmdb' : 'noteImdb', formaterNote(note));
   return creer('span', { class: `note note--${couleur}`, 'aria-label': libelle, title: libelle, texte: formaterNote(note) });
+}
+
+/** @param {number} index */
+async function reperer(index) {
+  if (!etat.onglet) return;
+  try {
+    await chrome.scripting.executeScript({ target: { tabId: etat.onglet.id }, func: (i) => globalThis.__verdict?.reperer(i), args: [index] });
+    window.close();
+  } catch {
+    // Page rechargée entre-temps : rien à repérer.
+  }
 }
 
 /** @param {Ligne} ligne */
@@ -111,11 +144,14 @@ function ligneFilm(ligne) {
     ? creer('a', { href: film.lien, target: '_blank', rel: 'noopener noreferrer', texte: ligne.demande.titre })
     : document.createTextNode(ligne.demande.titre);
 
-  const enfants = [
-    affiche,
-    creer('div', { class: 'film__texte' }, [creer('p', { class: 'film__titre' }, [titre]), creer('p', { class: 'film__meta', texte: meta(ligne) })]),
+  const actions = creer('div', { class: 'film__actions' }, [
+    ligne.demande.reperable && etat.onglet
+      ? creer('button', { class: 'ui-btn ui-btn--ghost ui-btn--icon ui-btn--sm film__reperer', type: 'button', 'aria-label': t('reperer', ligne.demande.titre), title: t('reperer', ligne.demande.titre), onclick: () => reperer(ligne.demande.index) }, [icone('#i-viser')])
+      : null,
     pastille(ligne),
-  ];
+  ]);
+
+  const enfants = [affiche, creer('div', { class: 'film__texte' }, [creer('p', { class: 'film__titre' }, [titre]), creer('p', { class: 'film__meta', texte: meta(ligne) })]), actions];
 
   if (r?.etat === 'incertain') {
     const choix = r.candidats.map((/** @type {any} */ c) => {
@@ -130,7 +166,8 @@ function ligneFilm(ligne) {
 }
 
 function rendre() {
-  const visibles = etat.lignes
+  const affichables = etat.lignes.filter((l) => !nonReconnue(l));
+  const visibles = affichables
     .filter((l) => {
       if (!etat.filtre) return true;
       const r = l.resultat;
@@ -144,11 +181,16 @@ function rendre() {
   $('liste').replaceChildren(...visibles.map(ligneFilm));
   $('liste').hidden = !visibles.length;
   const enAttente = etat.lignes.some((l) => !l.resultat);
-  $('aucun-au-dessus').hidden = Boolean(visibles.length) || enAttente;
+  $('aucun-au-dessus').hidden = Boolean(visibles.length) || enAttente || !etat.filtre;
   $('aucun-au-dessus').textContent = t('aucunAuDessus', String(etat.filtre));
 
+  const nonReconnus = etat.lignes.length - affichables.length;
+  $('non-reconnus').hidden = !nonReconnus;
+  $('non-reconnus').textContent = nonReconnus === 1 ? t('unNonReconnu') : t('nonReconnus', String(nonReconnus));
+  if (!enAttente && !affichables.length) afficherVide('aucunFilm');
+
   const erreur = etat.lignes.find((l) => l.resultat?.etat === 'erreur');
-  afficherAlerte(erreur ? erreur.resultat.motif : null);
+  afficherAlerte(erreur ? messageErreur(erreur.resultat.motif) : null);
 }
 
 /**
@@ -158,8 +200,14 @@ function rendre() {
 async function retenir(ligne, candidat) {
   ligne.resultat = null;
   rendre();
-  ligne.resultat = await envoyer({ type: 'retenir', demande: ligne.demande, candidat });
+  ligne.resultat = await envoyer({ type: 'retenir', demande: demandePure(ligne.demande), candidat });
   rendre();
+}
+
+/** La demande sans les champs propres à la page. @param {any} d */
+function demandePure(d) {
+  const { index: _i, reperable: _r, source: _s, affiche: _a, ...demande } = d;
+  return demande;
 }
 
 async function afficherPied() {
@@ -178,18 +226,104 @@ async function lireSelectionEnAttente() {
   return { titre: selection.titre, annee: selection.annee };
 }
 
-/** @returns {Promise<{ demandes: any[], site: string } | null>} null : page fermée aux extensions */
+/** @returns {Promise<{ demandes: any[] } | null>} null : page fermée aux extensions */
 async function lirePage() {
   const [onglet] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!onglet?.id || (onglet.url && !/^https?:/.test(onglet.url))) return null;
+  if (!onglet?.id || !onglet.url || !/^https?:/.test(onglet.url)) return null;
+  const url = new URL(onglet.url);
+  etat.onglet = { id: onglet.id, origine: url.origin, hote: url.hostname.replace(/^www\./, '') };
   try {
-    const [retour] = await chrome.scripting.executeScript({ target: { tabId: onglet.id }, func: detecterFilms });
-    const site = onglet.url ? new URL(onglet.url).hostname.replace(/^www\./, '') : '';
-    return { demandes: Array.isArray(retour?.result) ? retour.result : [], site };
+    await chrome.scripting.executeScript({ target: { tabId: onglet.id }, files: ['src/content/detection.js'] });
+    const [retour] = await chrome.scripting.executeScript({ target: { tabId: onglet.id }, func: () => globalThis.__verdict?.detecterPourPopup() ?? [] });
+    return { demandes: Array.isArray(retour?.result) ? retour.result : [] };
   } catch {
+    etat.onglet = null;
     return null;
   }
 }
+
+/* ---------- Mode du site : liste ou pastilles (specs 003 et 004) ---------- */
+
+async function lireSites() {
+  const { sites = {} } = await chrome.storage.local.get('sites');
+  return /** @type {Record<string, 'pastilles' | 'liste'>} */ (sites);
+}
+
+/** @param {string} origine */
+const hoteDe = (origine) => new URL(origine).hostname.replace(/^www\./, '');
+
+/** @param {'liste' | 'pastilles'} mode */
+function cocherMode(mode) {
+  for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-checked', String(/** @type {HTMLElement} */ (b).dataset.mode === mode));
+}
+
+async function activerPastilles() {
+  const o = etat.onglet;
+  if (!o) return;
+  // La demande d'autorisation suit le clic sans rien attendre d'autre.
+  const accorde = await chrome.permissions.request({ origins: [motifOrigine(o.origine)] });
+  if (!accorde) {
+    cocherMode('liste');
+    afficherAlerte(t('autorisationRefusee'));
+    return;
+  }
+  const sites = await lireSites();
+  const anciens = autresDomaines(sites, o.origine, globalThis.__verdict.cleSite);
+  for (const a of anciens) delete sites[a];
+  sites[o.origine] = 'pastilles';
+  await chrome.storage.local.set({ sites });
+  if (anciens.length) await chrome.permissions.remove({ origins: anciens.map(motifOrigine) }).catch(() => {});
+  await envoyer({ type: 'synchroniser' });
+  await chrome.scripting.executeScript({ target: { tabId: o.id }, files: [...FICHIERS_PASTILLES] }).catch(() => {});
+  cocherMode('pastilles');
+  $('proposition').hidden = true;
+}
+
+async function activerListe() {
+  const o = etat.onglet;
+  if (!o) return;
+  await chrome.scripting.executeScript({ target: { tabId: o.id }, func: () => globalThis.__verdictPastilles?.arreter() }).catch(() => {});
+  const sites = await lireSites();
+  const { tousLesSites } = await lireReglages(chrome.storage.local);
+  if (tousLesSites) sites[o.origine] = 'liste';
+  else delete sites[o.origine];
+  await chrome.storage.local.set({ sites });
+  if (!tousLesSites) await chrome.permissions.remove({ origins: [motifOrigine(o.origine)] }).catch(() => {});
+  await envoyer({ type: 'synchroniser' });
+  cocherMode('liste');
+}
+
+/** @param {{ modeDefaut: string, tousLesSites: boolean }} reglages */
+async function preparerModes(reglages) {
+  const o = etat.onglet;
+  if (!o) return;
+  const sites = await lireSites();
+  const large = reglages.tousLesSites && (await chrome.permissions.contains({ origins: [...TOUS_LES_SITES] }));
+  const pastilles = sites[o.origine] === 'pastilles' || (large && sites[o.origine] !== 'liste');
+  cocherMode(pastilles ? 'pastilles' : 'liste');
+  $('modes').hidden = false;
+  for (const b of document.querySelectorAll('[data-mode]')) {
+    b.addEventListener('click', () => {
+      const voulu = /** @type {HTMLElement} */ (b).dataset.mode;
+      if (b.getAttribute('aria-checked') === 'true') return;
+      if (voulu === 'pastilles') activerPastilles();
+      else activerListe();
+    });
+  }
+  if (pastilles) return;
+  const anciens = autresDomaines(sites, o.origine, globalThis.__verdict.cleSite);
+  if (anciens.length) {
+    $('proposition-texte').textContent = t('nouveauDomaine', hoteDe(anciens[0]));
+    $('proposition-action').textContent = t('activerIci');
+  } else if (reglages.modeDefaut === 'pastilles' && !(o.origine in sites)) {
+    $('proposition-texte').textContent = t('proposerPastilles');
+    $('proposition-action').textContent = t('activerPastilles');
+  } else return;
+  $('proposition').hidden = false;
+  $('proposition-action').addEventListener('click', activerPastilles);
+}
+
+/* ---------- Démarrage ---------- */
 
 async function demarrer() {
   traduirePage();
@@ -198,6 +332,8 @@ async function demarrer() {
   $('lien-options').addEventListener('click', ouvrirOptions);
   $('vide-action').addEventListener('click', ouvrirOptions);
 
+  const reglages = await lireReglages(chrome.storage.local);
+  etat.seuils = reglages.seuils;
   const { filtre = 0 } = await chrome.storage.local.get('filtre');
   etat.filtre = Number(filtre) || 0;
   const select = /** @type {HTMLSelectElement} */ ($('filtre'));
@@ -213,26 +349,31 @@ async function demarrer() {
 
   const selection = await lireSelectionEnAttente();
   let demandes;
-  let compte;
   if (selection) {
     demandes = [selection];
-    compte = t('selectionCherchee');
+    $('compte').textContent = t('selectionCherchee');
   } else {
     const page = await lirePage();
-    if (!page) return afficherVide('pageInterdite');
+    if (!page || !etat.onglet) return afficherVide('pageInterdite');
+    await preparerModes(reglages);
     demandes = page.demandes;
-    compte = demandes.length === 1 ? t('unFilmSur', page.site) : t('filmsSur', String(demandes.length), page.site);
   }
   if (!demandes.length) return afficherVide('aucunFilm');
 
-  $('compte').textContent = compte;
+  const compter = () => {
+    if (selection || !etat.onglet) return;
+    const n = etat.lignes.filter((l) => !nonReconnue(l)).length;
+    $('compte').textContent = n === 1 ? t('unFilmSur', etat.onglet.hote) : t('filmsSur', String(n), etat.onglet.hote);
+  };
   $('outils').hidden = false;
   etat.lignes = demandes.map((demande, id) => ({ id, demande, resultat: null }));
+  compter();
   rendre();
 
   await Promise.all(
     etat.lignes.map(async (ligne) => {
-      ligne.resultat = await envoyer({ type: 'chercher', demande: ligne.demande });
+      ligne.resultat = await envoyer({ type: 'chercher', demande: demandePure(ligne.demande) });
+      compter();
       rendre();
     }),
   );

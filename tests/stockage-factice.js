@@ -3,10 +3,12 @@ export function stockageFactice() {
   const donnees = new Map();
   return {
     donnees,
-    /** @param {string | null} cle */
-    async get(cle) {
-      if (cle === null) return Object.fromEntries(donnees);
-      return donnees.has(cle) ? { [cle]: structuredClone(donnees.get(cle)) } : {};
+    /** @param {string | string[] | null} cles */
+    async get(cles) {
+      if (cles === null) return Object.fromEntries(donnees);
+      const r = {};
+      for (const c of [].concat(cles)) if (donnees.has(c)) r[c] = structuredClone(donnees.get(c));
+      return r;
     },
     /** @param {Record<string, any>} valeurs */
     async set(valeurs) {

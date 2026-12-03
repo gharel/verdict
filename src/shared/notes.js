@@ -27,3 +27,23 @@ export function formaterNote(note) {
   if (typeof note !== 'number' || !Number.isFinite(note)) return '?';
   return arrondir(note).toFixed(1).replace('.', ',');
 }
+
+/**
+ * Nombre saisi à la française ou non : « 6,5 » → 6.5 ; NaN si illisible.
+ * @param {string | number} v
+ */
+export function lireNombre(v) {
+  const t = String(v ?? '').trim().replace(',', '.');
+  return t === '' ? Number.NaN : Number(t);
+}
+
+/**
+ * Seuils valides (0 à 10, strictement croissants), ou null.
+ * @param {{ orange: unknown, jaune: unknown, vert: unknown }} s
+ * @returns {{ orange: number, jaune: number, vert: number } | null}
+ */
+export function validerSeuils(s) {
+  const v = { orange: lireNombre(/** @type {any} */ (s?.orange)), jaune: lireNombre(/** @type {any} */ (s?.jaune)), vert: lireNombre(/** @type {any} */ (s?.vert)) };
+  const bornes = Object.values(v).every((n) => Number.isFinite(n) && n >= 0 && n <= 10);
+  return bornes && v.orange < v.jaune && v.jaune < v.vert ? v : null;
+}

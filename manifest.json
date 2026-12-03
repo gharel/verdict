@@ -3,7 +3,7 @@
   "name": "__MSG_nomExtension__",
   "short_name": "Verdict",
   "description": "__MSG_descriptionExtension__",
-  "version": "0.1.0",
+  "version": "0.4.0",
   "default_locale": "fr",
   "minimum_chrome_version": "120",
   "homepage_url": "https://gharel.github.io/verdict/",
@@ -29,11 +29,25 @@
     "page": "src/options/options.html",
     "open_in_tab": true
   },
-  "permissions": ["storage", "activeTab", "scripting", "contextMenus"],
-  "host_permissions": ["https://api.themoviedb.org/*", "https://www.omdbapi.com/*"],
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting",
+    "contextMenus"
+  ],
+  "host_permissions": [
+    "https://api.themoviedb.org/*",
+    "https://www.omdbapi.com/*"
+  ],
   "commands": {
     "_execute_action": {
-      "suggested_key": { "default": "Alt+Shift+V" }
+      "suggested_key": {
+        "default": "Alt+Shift+V"
+      }
     }
-  }
+  },
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ]
 }

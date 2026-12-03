@@ -1,5 +1,9 @@
 // Options : clés (enregistrées dès qu'elles changent), test, quota OMDb, cache.
+import '../content/detection.js'; // fonctions pures de __verdict (cleSite, sites)
 import { t, traduirePage } from '../shared/i18n.js';
+import { validerSeuils } from '../shared/notes.js';
+import { lireReglages } from '../shared/reglages.js';
+import { TOUS_LES_SITES, motifOrigine } from '../shared/pastilles.js';
 
 /** @param {string} id */
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -89,6 +93,111 @@ async function demarrer() {
     rafraichir();
   });
   rafraichir();
+  await preparerAffichage();
+  await preparerSites();
+  chrome.storage.onChanged.addListener((changements, zone) => {
+    if (zone === 'local' && 'sites' in changements) afficherSites();
+  });
+}
+
+/* ---------- Affichage : mode par défaut, atténuer, seuils (specs 002 et 003) ---------- */
+
+/** @param {number} n */
+const ecrireNombre = (n) => String(n).replace('.', ',');
+
+async function preparerAffichage() {
+  const reglages = await lireReglages(chrome.storage.local);
+
+  const boutons = [...document.querySelectorAll('[data-mode-defaut]')];
+  const cocher = (mode) => boutons.forEach((b) => b.setAttribute('aria-checked', String(/** @type {HTMLElement} */ (b).dataset.modeDefaut === mode)));
+  cocher(reglages.modeDefaut);
+  for (const b of boutons) {
+    b.addEventListener('click', () => {
+      const mode = /** @type {HTMLElement} */ (b).dataset.modeDefaut;
+      cocher(mode);
+      chrome.storage.local.set({ modeDefaut: mode });
+    });
+  }
+
+  const interrupteur = /** @type {HTMLInputElement} */ ($('attenuer'));
+  const sous = /** @type {HTMLSelectElement} */ ($('attenuer-sous'));
+  interrupteur.checked = reglages.attenuer.actif;
+  sous.value = String(reglages.attenuer.sous);
+  const enregistrerAttenuer = () => chrome.storage.local.set({ attenuer: { actif: interrupteur.checked, sous: Number(sous.value) } });
+  interrupteur.addEventListener('change', enregistrerAttenuer);
+  sous.addEventListener('change', enregistrerAttenuer);
+
+  const champs = /** @type {HTMLInputElement[]} */ ([...document.querySelectorAll('[data-seuil]')]);
+  for (const c of champs) c.value = ecrireNombre(reglages.seuils[/** @type {'orange' | 'jaune' | 'vert'} */ (c.dataset.seuil)]);
+  for (const c of champs) {
+    c.addEventListener('change', async () => {
+      const saisis = Object.fromEntries(champs.map((x) => [x.dataset.seuil, x.value]));
+      const valides = validerSeuils(/** @type {any} */ (saisis));
+      for (const x of champs) x.setAttribute('aria-invalid', String(!valides));
+      const etat = $('etat-seuils');
+      etat.classList.toggle('etat--erreur', !valides);
+      if (!valides) {
+        etat.textContent = t('seuilsInvalides');
+        return;
+      }
+      await chrome.storage.local.set({ seuils: valides });
+      etat.textContent = t('cleEnregistree');
+    });
+  }
+}
+
+/* ---------- Sites en mode pastilles (specs 003 et 004) ---------- */
+
+async function afficherSites() {
+  const { sites = {} } = await chrome.storage.local.get('sites');
+  const liste = $('sites');
+  const entrees = Object.entries(/** @type {Record<string, string>} */ (sites)).sort(([a], [b]) => a.localeCompare(b));
+  liste.replaceChildren(
+    ...entrees.map(([origine, mode]) => {
+      const hote = new URL(origine).hostname.replace(/^www\./, '');
+      const dedie = globalThis.__verdict.sites.includes(globalThis.__verdict.cleSite(hote));
+      const li = document.createElement('li');
+      const nom = document.createElement('span');
+      nom.textContent = hote;
+      const badge = document.createElement('span');
+      badge.className = `ui-badge ${mode === 'liste' ? 'ui-badge--outline' : 'ui-badge--secondary'}`;
+      badge.textContent = mode === 'liste' ? t('siteExclu') : t(dedie ? 'adaptateurDedie' : 'detectionGenerique');
+      const retirer = document.createElement('button');
+      retirer.type = 'button';
+      retirer.className = 'ui-btn ui-btn--ghost ui-btn--sm';
+      retirer.textContent = t('retirer');
+      retirer.setAttribute('aria-label', t('retirerSite', hote));
+      retirer.addEventListener('click', async () => {
+        const { sites: actuels = {} } = await chrome.storage.local.get('sites');
+        delete actuels[origine];
+        await chrome.storage.local.set({ sites: actuels });
+        if (mode === 'pastilles') await chrome.permissions.remove({ origins: [motifOrigine(origine)] }).catch(() => {});
+        await envoyer({ type: 'synchroniser' });
+      });
+      li.append(nom, badge, retirer);
+      return li;
+    }),
+  );
+  $('aucun-site').hidden = entrees.length > 0;
+}
+
+async function preparerSites() {
+  await afficherSites();
+  const { tousLesSites } = await lireReglages(chrome.storage.local);
+  const interrupteur = /** @type {HTMLInputElement} */ ($('tous-les-sites'));
+  interrupteur.checked = tousLesSites && (await chrome.permissions.contains({ origins: [...TOUS_LES_SITES] }));
+  interrupteur.addEventListener('change', async () => {
+    if (interrupteur.checked) {
+      // Autorisation large, demandée explicitement par ce geste.
+      const accorde = await chrome.permissions.request({ origins: [...TOUS_LES_SITES] });
+      interrupteur.checked = accorde;
+      await chrome.storage.local.set({ tousLesSites: accorde });
+    } else {
+      await chrome.storage.local.set({ tousLesSites: false });
+      await chrome.permissions.remove({ origins: [...TOUS_LES_SITES] }).catch(() => {});
+    }
+    await envoyer({ type: 'synchroniser' });
+  });
 }
 
 demarrer();
