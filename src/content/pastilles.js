@@ -63,7 +63,6 @@
   const STYLE = `
     :host { all: initial; display: inline-block; vertical-align: middle; margin-inline: 6px 4px; position: relative; z-index: 2147483000; line-height: 1; }
     :host([data-coin]) { position: absolute; top: 6px; right: 6px; margin: 0; }
-    :host(:hover), :host(:focus-within) { z-index: 2147483647; }
     .note { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-width: 36px; height: 24px; padding: 0 7px; border-radius: 12px;
       font: 600 13px/1 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-variant-numeric: tabular-nums; cursor: default; box-shadow: 0 1px 4px rgb(0 0 0 / 0.35); }
     .note:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
@@ -92,9 +91,25 @@
     return f.enCours ? t('depuisAnnee', String(f.annee)) : String(f.annee);
   };
 
+  /**
+   * Placement écrit en style en ligne prioritaire : une règle de la page (« * { margin: 0 } ») l'emporte
+   * sinon sur les styles :host du Shadow DOM.
+   * @param {HTMLElement} hote @param {Record<string, string>} proprietes
+   */
+  const placer = (hote, proprietes) => {
+    for (const [nom, valeur] of Object.entries(proprietes)) hote.style.setProperty(nom, valeur, 'important');
+  };
+
   function poser(_el, f, film, saison) {
     const hote = document.createElement('span');
     hote.setAttribute('data-verdict', '');
+    placer(hote, { display: 'inline-block', margin: '0 4px 0 6px', padding: '0', 'vertical-align': 'middle', position: 'relative', 'z-index': '2147483000', float: 'none', 'line-height': '1' });
+    // La bulle ouverte passe au-dessus des pastilles voisines.
+    const devant = (oui) => placer(hote, { 'z-index': oui ? '2147483647' : '2147483000' });
+    hote.addEventListener('mouseenter', () => devant(true));
+    hote.addEventListener('mouseleave', () => devant(hote.matches(':focus-within')));
+    hote.addEventListener('focusin', () => devant(true));
+    hote.addEventListener('focusout', () => devant(hote.matches(':hover')));
     const ombre = hote.attachShadow({ mode: 'closed' });
     const style = document.createElement('style');
     style.textContent = STYLE;
@@ -148,11 +163,18 @@
     const coin = !f.ancre && f.carte instanceof HTMLElement && getComputedStyle(f.carte).position !== 'static';
     if (coin) {
       hote.setAttribute('data-coin', '');
+      placer(hote, { position: 'absolute', top: '6px', right: '6px', left: 'auto', margin: '0' });
       f.carte.append(hote);
-    } else if (f.ancre) {
-      f.ancre.after(hote);
-    } else if (f.carte) {
-      f.carte.after(hote);
+    } else if (f.ancre || f.carte) {
+      const repere = /** @type {Element} */ (f.ancre ?? f.carte);
+      repere.after(hote);
+      // Titre en bloc : la pastille va sur sa propre ligne, alignée comme le titre (centrée sous un titre centré).
+      if (repere instanceof HTMLElement && !getComputedStyle(repere).display.startsWith('inline')) {
+        const alignement = getComputedStyle(repere).textAlign;
+        const ligne = alignement === 'center' || alignement === '-webkit-center' ? 'center' : alignement === 'right' || alignement === 'end' ? 'end' : 'start';
+        hote.setAttribute('data-ligne', ligne);
+        placer(hote, { display: 'block', width: 'max-content', margin: ligne === 'center' ? '4px auto 0' : ligne === 'end' ? '4px 0 0 auto' : '4px 0 0' });
+      }
     } else return;
     hotes.push(hote);
 

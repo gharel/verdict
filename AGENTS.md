@@ -40,6 +40,8 @@ docs/                PLAN.md, adr/, specs/, captures/ (captures de la maquette)
 | `npm run zip` | Zip de l'extension seule dans `dist/verdict-<version>.zip` |
 | `npm run icones` | PNG des icônes depuis `icones/verdict.svg` (Playwright requis, voir `outils/icones.mjs`) |
 
+**Piège Brave/Chrome** : une extension non empaquetée garde la version installée (service worker, textes `_locales`, autorisations du manifeste) tant qu'on ne clique pas sur « Recharger », alors que popup et options sont relus sur le disque. Popup et options comparent les deux versions (`src/shared/version.js`) et proposent de recharger.
+
 Charger l'extension en développement : `brave://extensions`, mode développeur, « Charger l'extension non empaquetée », choisir la racine du dépôt ; après une modification, bouton « Recharger ». Pages de test : `npx serve tests/pages` (les extensions ne lisent pas `file://` sans l'autorisation « Accès aux URL de fichier »).
 
 Mode pastilles en test automatisé : une demande d'autorisation ne se clique pas en headless ; charger une copie de l'extension dont `host_permissions` contient le site de test, et servir la page par `ctx.route`.

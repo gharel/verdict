@@ -3,6 +3,7 @@ import '../content/detection.js'; // fonctions pures de __verdict (cleSite, site
 import { chargerTextes, t, traduirePage } from '../shared/i18n.js';
 import { validerSeuils } from '../shared/notes.js';
 import { lireReglages } from '../shared/reglages.js';
+import { versionPerimee } from '../shared/version.js';
 import { TOUS_LES_SITES, motifOrigine, origineDepuisSaisie } from '../shared/pastilles.js';
 
 /** @param {string} id */
@@ -68,6 +69,12 @@ async function demarrer() {
   traduirePage();
   document.title = t('titreOptions');
   $('version').textContent = t('version', chrome.runtime.getManifest().version);
+  const ecart = await versionPerimee();
+  if (ecart) {
+    $('mise-a-jour-texte').textContent = t('versionPerimee', ecart.chargee, ecart.disque);
+    $('recharger').addEventListener('click', () => chrome.runtime.reload());
+    $('mise-a-jour').hidden = false;
+  }
 
   const { cles = {} } = await chrome.storage.local.get('cles');
   for (const source of SOURCES) {
@@ -201,10 +208,11 @@ async function preparerSites() {
       return;
     }
     // La demande d'autorisation suit le clic sans rien attendre d'autre.
-    const accorde = await chrome.permissions.request({ origins: [motifOrigine(origine)] }).catch(() => false);
+    // Brave rejette (exception) une demande que le manifeste chargé ne prévoit pas : version périmée.
+    const accorde = await chrome.permissions.request({ origins: [motifOrigine(origine)] }).catch(() => null);
     if (!accorde) {
       etat.classList.add('etat--erreur');
-      etat.textContent = t('autorisationRefuseeSite');
+      etat.textContent = t(accorde === null ? 'demandeImpossible' : 'autorisationRefuseeSite');
       return;
     }
     const { sites = {} } = await chrome.storage.local.get('sites');

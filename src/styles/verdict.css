@@ -541,3 +541,8 @@ body:has(.popup) {
 .ajout-site .etat:empty {
   display: none;
 }
+
+/* Version chargée plus ancienne que le dossier */
+.proposition--alerte {
+  border-color: var(--destructive);
+}

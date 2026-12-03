@@ -3,6 +3,7 @@ import '../content/detection.js'; // fonctions pures de __verdict (cleSite)
 import { chargerTextes, t, traduirePage } from '../shared/i18n.js';
 import { couleurNote, formaterNote } from '../shared/notes.js';
 import { lireReglages } from '../shared/reglages.js';
+import { versionPerimee } from '../shared/version.js';
 import { TOUS_LES_SITES, autresDomaines, motifOrigine } from '../shared/pastilles.js';
 
 /** Sélection envoyée par le menu contextuel, valable une minute. */
@@ -16,6 +17,8 @@ const GENERIQUES = new Set(['titre', 'affiche']);
 const etat = {
   /** @type {Ligne[]} */ lignes: [],
   filtre: 0,
+  /** @type {'tout' | 'film' | 'serie'} */ type: 'tout',
+  series: true,
   /** @type {string | null} */ mode: null,
   seuils: { orange: 5, jaune: 7, vert: 8 },
   /** @type {{ id: number, origine: string, hote: string } | null} */ onglet: null,
@@ -67,6 +70,7 @@ function afficherVide(cas) {
   $('vide').hidden = false;
   $('liste').hidden = true;
   $('outils').hidden = true;
+  $('types').hidden = true;
 }
 
 /** @param {string | null} texte */
@@ -251,10 +255,39 @@ function ligneFilm(ligne) {
   return creer('li', { class: `film${r?.etat === 'incertain' ? ' film--incertain' : ''}` }, enfants);
 }
 
+/**
+ * Film ou série : d'après le résultat s'il est trouvé, sinon d'après la page ; null si on ne sait pas.
+ * @param {Ligne} ligne
+ */
+function typeDe(ligne) {
+  const r = ligne.resultat;
+  if (r?.etat === 'trouve') return r.film.type === 'serie' ? 'serie' : 'film';
+  return ligne.demande.type === 'serie' || ligne.demande.type === 'film' ? ligne.demande.type : null;
+}
+
+/** Onglets Tout · Films · Séries, avec leur nombre. @param {Ligne[]} affichables */
+function rendreTypes(affichables) {
+  const n = { tout: affichables.length, film: 0, serie: 0 };
+  for (const l of affichables) {
+    const ty = typeDe(l);
+    if (ty) n[ty]++;
+  }
+  const noms = { tout: t('typeTout'), film: t('typeFilms'), serie: t('typeSeries') };
+  for (const b of document.querySelectorAll('[data-type]')) {
+    const ty = /** @type {'tout' | 'film' | 'serie'} */ (/** @type {HTMLElement} */ (b).dataset.type);
+    b.textContent = `${noms[ty]} ${n[ty]}`;
+    b.setAttribute('aria-checked', String(ty === etat.type));
+  }
+  // Inutile sans séries (réglage désactivé).
+  $('types').hidden = !etat.series || !affichables.length;
+}
+
 function rendre() {
   // Séries exclues par le réglage : ni affichées, ni comptées.
   const affichables = etat.lignes.filter((l) => !nonReconnue(l) && !l.resultat?.horsReglage);
+  rendreTypes(affichables);
   const visibles = affichables
+    .filter((l) => etat.type === 'tout' || typeDe(l) === etat.type)
     .filter((l) => {
       if (!etat.filtre) return true;
       const r = l.resultat;
@@ -268,8 +301,8 @@ function rendre() {
   $('liste').replaceChildren(...visibles.map(ligneFilm));
   $('liste').hidden = !visibles.length;
   const enAttente = etat.lignes.some((l) => !l.resultat);
-  $('aucun-au-dessus').hidden = Boolean(visibles.length) || enAttente || !etat.filtre;
-  $('aucun-au-dessus').textContent = t('aucunAuDessus', String(etat.filtre));
+  $('aucun-au-dessus').hidden = Boolean(visibles.length) || enAttente || (!etat.filtre && etat.type === 'tout');
+  $('aucun-au-dessus').textContent = etat.type !== 'tout' && !etat.filtre ? t(etat.type === 'serie' ? 'aucuneSerie' : 'aucunFilmType') : t('aucunAuDessus', String(etat.filtre));
 
   const inconnus = etat.lignes.filter(nonReconnue);
   const bloc = $('non-reconnus');
@@ -432,9 +465,24 @@ async function preparerModes(reglages) {
 
 /* ---------- Démarrage ---------- */
 
+/**
+ * Brave et Chrome gardent la version installée d'une extension non empaquetée tant qu'on ne la recharge
+ * pas, mais le popup est relu sur le disque : nouvelles pages, ancien service worker, anciens textes.
+ * Le popup compare les deux versions et propose de recharger.
+ */
+async function verifierVersion() {
+  const ecart = await versionPerimee();
+  if (!ecart) return false;
+  $('mise-a-jour-texte').textContent = t('versionPerimee', ecart.chargee, ecart.disque);
+  $('recharger').addEventListener('click', () => chrome.runtime.reload());
+  $('mise-a-jour').hidden = false;
+  return true;
+}
+
 async function demarrer() {
   await chargerTextes();
   traduirePage();
+  await verifierVersion();
   const ouvrirOptions = () => chrome.runtime.openOptionsPage();
   $('bouton-options').addEventListener('click', ouvrirOptions);
   $('lien-options').addEventListener('click', ouvrirOptions);
@@ -442,8 +490,17 @@ async function demarrer() {
 
   const reglages = await lireReglages(chrome.storage.local);
   etat.seuils = reglages.seuils;
-  const { filtre = 0 } = await chrome.storage.local.get('filtre');
+  const { filtre = 0, filtreType = 'tout' } = await chrome.storage.local.get(['filtre', 'filtreType']);
   etat.filtre = Number(filtre) || 0;
+  etat.series = reglages.series;
+  etat.type = reglages.series && (filtreType === 'film' || filtreType === 'serie') ? filtreType : 'tout';
+  for (const b of document.querySelectorAll('[data-type]')) {
+    b.addEventListener('click', () => {
+      etat.type = /** @type {any} */ (/** @type {HTMLElement} */ (b).dataset.type);
+      chrome.storage.local.set({ filtreType: etat.type });
+      rendre();
+    });
+  }
   const select = /** @type {HTMLSelectElement} */ ($('filtre'));
   select.value = String(etat.filtre);
   select.addEventListener('change', () => {

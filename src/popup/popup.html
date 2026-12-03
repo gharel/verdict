@@ -31,9 +31,18 @@
       <button class="ui-tabs__trigger" type="button" role="radio" aria-checked="true" data-mode="liste" data-i18n="modeListe"></button>
       <button class="ui-tabs__trigger" type="button" role="radio" aria-checked="false" data-mode="pastilles" data-i18n="modePastilles"></button>
     </div>
+    <div class="proposition proposition--alerte" id="mise-a-jour" role="alert" hidden>
+      <p id="mise-a-jour-texte"></p>
+      <button class="ui-btn ui-btn--sm" type="button" id="recharger" data-i18n="rechargerVerdict"></button>
+    </div>
     <div class="proposition" id="proposition" hidden>
       <p id="proposition-texte"></p>
       <button class="ui-btn ui-btn--sm" type="button" id="proposition-action"></button>
+    </div>
+    <div class="ui-tabs ui-tabs--block types" role="radiogroup" id="types" data-i18n-aria-label="filtreType" hidden>
+      <button class="ui-tabs__trigger" type="button" role="radio" aria-checked="true" data-type="tout"></button>
+      <button class="ui-tabs__trigger" type="button" role="radio" aria-checked="false" data-type="film"></button>
+      <button class="ui-tabs__trigger" type="button" role="radio" aria-checked="false" data-type="serie"></button>
     </div>
     <div class="outils" id="outils" hidden>
       <span class="outils__compte" id="compte"></span>

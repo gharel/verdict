@@ -57,8 +57,8 @@ describe('textes', () => {
 
   it('aucun appel réseau hors du service worker', () => {
     for (const f of sources().filter((f) => !f.includes('background'))) {
-      // Seule exception : relire le catalogue de textes du paquet lui-même.
-      const code = lire(f).replace("fetch(chrome.runtime.getURL('_locales/fr/messages.json'))", '');
+      // Seule exception : relire un fichier du paquet lui-même (textes, manifeste).
+      const code = lire(f).replace(/fetch\(chrome\.runtime\.getURL\('[\w/.-]+'\)/g, '');
       expect(code, f).not.toMatch(/\bfetch\(|XMLHttpRequest/);
     }
   });
