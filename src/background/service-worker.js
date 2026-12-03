@@ -185,6 +185,12 @@ chrome.runtime.onMessage.addListener((message, expediteur, repondre) => {
       'vider-cache': () => cache.vider(),
       synchroniser: () => synchroniser(),
       'activer-pastilles': () => activerPastilles(message),
+      // Pastilles sur l'onglet ouvert grâce à activeTab, même sans autorisation durable.
+      'afficher-pastilles': () =>
+        chrome.scripting.executeScript({ target: { tabId: message.tabId }, files: [...FICHIERS_PASTILLES] }).then(
+          () => ({ ok: true }),
+          (e) => ({ ok: false, motif: e instanceof Error ? e.message : String(e) }),
+        ),
       textes: () => textes(),
     });
   }

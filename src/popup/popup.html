@@ -55,7 +55,11 @@
   <div class="defile">
     <ul class="liste" id="liste" aria-live="polite" hidden></ul>
     <p class="vide" id="aucun-au-dessus" hidden></p>
-    <p class="non-reconnus" id="non-reconnus" hidden></p>
+    <details class="non-reconnus" id="non-reconnus" hidden>
+      <summary id="non-reconnus-resume"></summary>
+      <p class="non-reconnus__aide" data-i18n="nonReconnusAide"></p>
+      <ul id="non-reconnus-liste"></ul>
+    </details>
   </div>
 
   <section class="vide" id="vide" hidden>

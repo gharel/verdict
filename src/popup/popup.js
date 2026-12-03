@@ -20,6 +20,7 @@ const etat = {
   seuils: { orange: 5, jaune: 7, vert: 8 },
   /** @type {{ id: number, origine: string, hote: string } | null} */ onglet: null,
   /** @type {string[]} */ anciens: [],
+  pastillesPosees: false,
 };
 
 /** @param {string} id */
@@ -185,9 +186,20 @@ function rendre() {
   $('aucun-au-dessus').hidden = Boolean(visibles.length) || enAttente || !etat.filtre;
   $('aucun-au-dessus').textContent = t('aucunAuDessus', String(etat.filtre));
 
-  const nonReconnus = etat.lignes.length - affichables.length;
-  $('non-reconnus').hidden = !nonReconnus;
-  $('non-reconnus').textContent = nonReconnus === 1 ? t('unNonReconnu') : t('nonReconnus', String(nonReconnus));
+  const inconnus = etat.lignes.filter(nonReconnue);
+  const bloc = $('non-reconnus');
+  bloc.hidden = !inconnus.length;
+  $('non-reconnus-resume').textContent = inconnus.length === 1 ? t('unNonReconnu') : t('nonReconnus', String(inconnus.length));
+  $('non-reconnus-liste').replaceChildren(
+    ...inconnus.map((l) => {
+      const nom = l.demande.annee ? `${l.demande.titre} (${l.demande.annee})` : l.demande.titre;
+      const li = creer('li', {}, [creer('span', { texte: nom })]);
+      if (l.demande.reperable && etat.onglet) {
+        li.append(creer('button', { class: 'ui-btn ui-btn--ghost ui-btn--icon ui-btn--sm', type: 'button', 'aria-label': t('reperer', l.demande.titre), title: t('reperer', l.demande.titre), onclick: () => reperer(l.demande.index) }, [icone('#i-viser')]));
+      }
+      return li;
+    }),
+  );
   if (!enAttente && !affichables.length) afficherVide('aucunFilm');
 
   const erreur = etat.lignes.find((l) => l.resultat?.etat === 'erreur');
@@ -235,8 +247,15 @@ async function lirePage() {
   etat.onglet = { id: onglet.id, origine: url.origin, hote: url.hostname.replace(/^www\./, '') };
   try {
     await chrome.scripting.executeScript({ target: { tabId: onglet.id }, files: ['src/content/detection.js'] });
-    const [retour] = await chrome.scripting.executeScript({ target: { tabId: onglet.id }, func: () => globalThis.__verdict?.detecterPourPopup() ?? [] });
-    return { demandes: Array.isArray(retour?.result) ? retour.result : [] };
+    const [retour] = await chrome.scripting.executeScript({
+      target: { tabId: onglet.id },
+      func: () => ({ films: globalThis.__verdict?.detecterPourPopup() ?? [], pastilles: Boolean(globalThis.__verdictPastilles) }),
+    });
+    const r = retour?.result;
+    // Ancien format (tests, onglet simulé) : un simple tableau.
+    if (Array.isArray(r)) return { demandes: r, pastilles: false };
+    etat.pastillesPosees = Boolean(r?.pastilles);
+    return { demandes: Array.isArray(r?.films) ? r.films : [], pastilles: etat.pastillesPosees };
   } catch {
     etat.onglet = null;
     return null;
@@ -258,23 +277,27 @@ function cocherMode(mode) {
   for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-checked', String(/** @type {HTMLElement} */ (b).dataset.mode === mode));
 }
 
-async function activerPastilles() {
+function activerPastilles() {
   const o = etat.onglet;
   if (!o) return;
   const demande = { origine: o.origine, tabId: o.id, anciens: etat.anciens, temps: Date.now() };
-  // Brave ferme le popup dès que la demande d'autorisation s'affiche : le service worker
-  // termine l'activation (permissions.onAdded) à partir de cette demande en attente.
+  // Tout part dans le même geste, sans rien attendre : la demande d'autorisation exige un clic récent,
+  // et Brave peut fermer le popup dès qu'elle s'affiche.
+  // 1. Autorisation durable, pour les visites suivantes (le service worker termine sur permissions.onAdded).
   chrome.storage.session.set({ enAttente: demande });
-  const accorde = await chrome.permissions.request({ origins: [motifOrigine(o.origine)] });
-  if (!accorde) {
-    chrome.storage.session.remove('enAttente');
-    cocherMode('liste');
-    afficherAlerte(t('autorisationRefusee'));
-    return;
-  }
-  await envoyer({ type: 'activer-pastilles', ...demande });
+  const autorisation = chrome.permissions.request({ origins: [motifOrigine(o.origine)] });
+  // 2. Pastilles tout de suite sur cette page, par activeTab : aucune autorisation requise.
+  envoyer({ type: 'afficher-pastilles', tabId: o.id });
   cocherMode('pastilles');
   $('proposition').hidden = true;
+  autorisation.then(
+    (accorde) => {
+      if (accorde) return envoyer({ type: 'activer-pastilles', ...demande });
+      chrome.storage.session.remove('enAttente');
+      afficherAlerte(t('pastillesCetteVisite'));
+    },
+    () => afficherAlerte(t('pastillesCetteVisite')),
+  );
 }
 
 async function activerListe() {
@@ -297,7 +320,7 @@ async function preparerModes(reglages) {
   if (!o) return;
   const sites = await lireSites();
   const large = reglages.tousLesSites && (await chrome.permissions.contains({ origins: [...TOUS_LES_SITES] }));
-  const pastilles = sites[o.origine] === 'pastilles' || (large && sites[o.origine] !== 'liste');
+  const pastilles = etat.pastillesPosees || sites[o.origine] === 'pastilles' || (large && sites[o.origine] !== 'liste');
   cocherMode(pastilles ? 'pastilles' : 'liste');
   $('modes').hidden = false;
   for (const b of document.querySelectorAll('[data-mode]')) {

@@ -384,5 +384,11 @@
   },
   "tousLesSitesAide": {
     "message": "Une seule autorisation, plus large : lire toutes les pages visitées. Un site passé en « Liste » depuis le popup en est exclu."
+  },
+  "pastillesCetteVisite": {
+    "message": "Pastilles affichées pour cette visite seulement : acceptez l’accès au site pour les retrouver aux prochaines visites."
+  },
+  "nonReconnusAide": {
+    "message": "Textes pris pour des titres, mais absents de TMDB et d’OMDb. Pour en chercher un autrement : sélectionnez-le sur la page, clic droit, « Chercher la note »."
   }
 }
