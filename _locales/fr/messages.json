@@ -14,6 +14,9 @@
   "options": {
     "message": "Options"
   },
+  "projetsPerso": {
+    "message": "Projets perso de Guillaume Harel"
+  },
   "noteMini": {
     "message": "Note mini"
   },

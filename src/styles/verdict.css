@@ -128,6 +128,12 @@ body:has(.popup) {
   justify-content: space-between;
   gap: 8px;
 }
+/* Réglages, puis retour à la page perso (logo « gh. » du socle, ouvert dans un onglet). */
+.popup__actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
 .outils {
   display: flex;
   align-items: center;

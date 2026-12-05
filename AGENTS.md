@@ -8,6 +8,8 @@ Les demandes explicites de l'utilisateur priment sur ce document.
 
 **Versions 0.1 à 1.1 livrées les 3 et 4 décembre 2026** (specs 001 à 007) : clés, recherche TMDB et OMDb avec cache et quota, mode liste, menu contextuel ; détection générique (« Titre (année) », affiches) ; mode pastilles par site (`registerContentScripts`, autorisations facultatives), seuils et atténuation ; adaptateurs dédiés et domaines changeants ; séries avec note globale et notes par saison (pas de suivi des épisodes) ; 1.0 : page d'installation, Release automatique, avis de nouvelle version, anglais ; 1.1 : animés (adaptateur Madara, note AniList par saison, ADR 0005). Prochaine étape : à définir avec l'utilisateur. Validés : nom Verdict, deux clés (TMDB, OMDb) dont une seule suffit, distribution par zip seulement, marque neutre de shadcn, films d'abord et séries en 0.5, sites à adaptateur dédié (§ 3 du plan).
 
+Sur `main`, pas encore dans une Release (6 décembre 2026) : logo « gh. » de retour à la page perso dans l'en-tête du popup, à côté des options (texte traduit `projetsPerso`). La page d'installation l'a déjà (publiée à chaque push).
+
 ## Le produit
 
 Une extension Manifest V3 pour Brave (et tout navigateur Chromium, ordinateur seulement) qui reconnaît les films d'une page (données structurées, adaptateurs par site, affiches et « Titre (année) ») et affiche leur note IMDb, soit dans une **liste** du popup, soit en **pastille** à côté du titre. Code couleur : rouge sous 5, orange de 5 à 6,9, jaune de 7 à 7,9, vert à 8 et plus, gris sans note ou film incertain.
