@@ -8,7 +8,7 @@ Les demandes explicites de l'utilisateur priment sur ce document.
 
 **Versions 0.1 à 1.1 livrées les 3 et 4 décembre 2026** (specs 001 à 007) : clés, recherche TMDB et OMDb avec cache et quota, mode liste, menu contextuel ; détection générique (« Titre (année) », affiches) ; mode pastilles par site (`registerContentScripts`, autorisations facultatives), seuils et atténuation ; adaptateurs dédiés et domaines changeants ; séries avec note globale et notes par saison (pas de suivi des épisodes) ; 1.0 : page d'installation, Release automatique, avis de nouvelle version, anglais ; 1.1 : animés (adaptateur Madara, note AniList par saison, ADR 0005). Prochaine étape : à définir avec l'utilisateur. Validés : nom Verdict, deux clés (TMDB, OMDb) dont une seule suffit, distribution par zip seulement, marque neutre de shadcn, films d'abord et séries en 0.5, sites à adaptateur dédié (§ 3 du plan).
 
-Sur `main`, pas encore dans une Release (6 décembre 2026) : logo « gh. » de retour à la page perso dans l'en-tête du popup, à côté des options (texte traduit `projetsPerso`). La page d'installation l'a déjà (publiée à chaque push).
+**Version 1.2.0 publiée le 23 décembre 2026** (spec 008) : logo « gh. » de retour à la page perso dans l'en-tête du popup, à côté des options (texte traduit `projetsPerso`) ; modèle DLE et thème Madara reconnus à la structure de la page, plus aucun nom de site de streaming illégal dans le dépôt.
 
 ## Le produit
 
@@ -72,7 +72,7 @@ Test automatisé dans Chromium (Playwright) : `--load-extension` exige `ignoreDe
 - **Cache** : 7 jours par film, 1 jour pour « introuvable » (et pour un animé en cours de diffusion), requêtes identiques regroupées ; quota OMDb compté et affiché. AniList : 25 requêtes par minute au plus, demandes simultanées groupées en une requête GraphQL.
 - **Animés** : type `anime` posé par l'adaptateur (Madara, reconnu aussi à sa structure) ; une fiche AniList par saison, note `averageScore` / 10 ; repli sur la recherche de série si AniList ne trouve pas.
 - **Correspondance** : un film n'est retenu que si la correspondance est sûre (titre proche, année à un an près) ; sinon gris « à confirmer », jamais de note posée au hasard.
-- **Sites** : un adaptateur se reconnaît par le nom du site **sans l'extension du domaine** (Flemmix et Wiflix en changent souvent) ; jamais de domaine complet écrit en dur dans la détection. Un adaptateur cassé retombe sur la détection générique, sans erreur visible.
+- **Sites** : un adaptateur se reconnaît par le nom du site **sans l'extension du domaine** (certains en changent souvent) ou par la structure de la page (modèle DLE, thème Madara) ; jamais de domaine complet écrit en dur dans la détection. Un adaptateur cassé retombe sur la détection générique, sans erreur visible.
 - **Pages hôtes** : pastilles dans un **Shadow DOM**, aucun style global injecté, aucune modification de la mise en page ; `MutationObserver` limité et `IntersectionObserver` pour ne chercher que les films visibles. Toujours retirable proprement.
 - **Aucune ressource distante** à l'exécution (police, icône, script), aucune télémétrie, aucun `eval`. Seuls titre et année partent vers TMDB, OMDb et AniList.
 - **Code couleur** : seuils par défaut 5, 7, 8, modifiables ; le chiffre est toujours écrit dans la pastille ; texte foncé sur orange et jaune, blanc sur rouge et vert, contraste 4,5:1.
@@ -98,7 +98,7 @@ Test automatisé dans Chromium (Playwright) : `--load-extension` exige `ignoreDe
 - Dépôt **public** `gharel/verdict` (licence MIT), branche `main`.
 - GitHub Pages publie `site/` et `maquette/` par Actions (`.github/workflows/pages.yml`), actions épinglées par SHA.
 - Une Release par tag `v*`, publiée par `release.yml` avec le zip en pièce jointe. La version de `manifest.json` suit le tag.
-- **Page publique et README** : ne nommer ni montrer aucun site de streaming ; captures faites sur les pages de test.
+- **Aucun site de streaming illégal nommé ni montré**, nulle part dans le dépôt (textes, code, tests, docs) : l'extension le reconnaît à la structure de sa page (un test fixe la liste des sites nommés), les exemples sont des sites légaux ou des adresses réservées (`cineexemple.example`). Page publique et README : captures faites sur les pages de test.
 - Messages de commit en français, Conventional Commits (`feat(popup): …`).
 - Ne pas committer `node_modules/`, `dist/`, `.env`, clés ni réglages d'IDE. Fins de ligne LF.
 - Pas de `push --force`, de `reset --hard` ni de réécriture d'historique sans demande explicite.
