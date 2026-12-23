@@ -5,13 +5,13 @@
 
 ## Contexte
 
-Sur les sites d'animés, la note affichée est souvent celle des visiteurs : sur voiranime.cx (thème WordPress « Madara »), 15 animés sur 16 de l'accueil ont 4,8 ou 4,9 sur 5 (relevé du 3 décembre 2026). Verdict n'aide pas encore : pas d'adaptateur pour ces sites, et IMDb ou TMDB retrouvent mal les titres en romaji (« Tensei Shitara Ken Deshita 2 ») et les suites (« 2nd Season »). AniList est la base de référence des animés, avec une API officielle, gratuite et **sans clé**.
+Sur les sites d'animés, la note affichée est souvent celle des visiteurs : sur un site au thème WordPress « Madara », 15 animés sur 16 de l'accueil ont 4,8 ou 4,9 sur 5 (relevé du 3 décembre 2026). Verdict n'aide pas encore : pas d'adaptateur pour ces sites, et IMDb ou TMDB retrouvent mal les titres en romaji (« Tensei Shitara Ken Deshita 2 ») et les suites (« 2nd Season »). AniList est la base de référence des animés, avec une API officielle, gratuite et **sans clé**.
 
 ## Critères d'acceptation
 
 ### Détection
 
-- [x] Adaptateur **Madara**, reconnu par le nom du site sans extension de domaine (`voiranime`) et par la structure du thème (`.page-item-detail .post-title a`, fiche `.post-title h1`), donc valable pour les autres sites d'animés qui l'utilisent.
+- [x] Adaptateur **Madara**, reconnu par la structure du thème (`.page-item-detail .post-title a`, fiche `.post-title h1`), donc valable pour les autres sites d'animés qui l'utilisent.
 - [x] Fiche : titres **romaji**, **anglais** et **japonais** et **date de début** lus dans le bloc d'informations (`.summary-heading` / `.summary-content`) ; ils servent à la recherche, l'année au filtrage.
 - [x] Titre nettoyé : `(VF)`, `(VOSTFR)`, `(JAP)`, `(CN)` retirés ; `(2026)` lu comme année.
 - [x] Saison lue et retirée du titre : `2` final, `S2`, `Saison 2`, `Season 2`, `2nd Season`, `Part 2`.
@@ -40,10 +40,10 @@ Sur les sites d'animés, la note affichée est souvent celle des visiteurs : sur
 
 ## Vérification
 
-- Vitest : nettoyage des titres et lecture des saisons (cas relevés sur voiranime.cx : « Shin Tennis no Ouji-sama: U-17 WORLD CUP S2 », « Tantei wa mou, Shindeiru. 2 », « Magic Knight Rayearth (2026) (VF) », « Paw and Palaces (JAP) ») ; correspondance AniList sur réponses enregistrées (titre romaji contre titre anglais, saison 2 par relation `SEQUEL`, homonymes, `averageScore` absent) ; clés de cache.
+- Vitest : nettoyage des titres et lecture des saisons (cas relevés sur un site au thème Madara : « Shin Tennis no Ouji-sama: U-17 WORLD CUP S2 », « Tantei wa mou, Shindeiru. 2 », « Magic Knight Rayearth (2026) (VF) », « Paw and Palaces (JAP) ») ; correspondance AniList sur réponses enregistrées (titre romaji contre titre anglais, saison 2 par relation `SEQUEL`, homonymes, `averageScore` absent) ; clés de cache.
 - Pages de test : `tests/pages/madara.html` (accueil) et `madara-fiche.html` (fiche), reprises de la structure réelle sans images.
 - Chromium : popup et pastilles sur ces pages avec AniList simulé.
-- Manuel dans Brave : voiranime.cx, accueil et une fiche, en vrai.
+- Manuel dans Brave : un site au thème Madara, accueil et une fiche, en vrai.
 
 ## Hors périmètre
 
@@ -54,10 +54,10 @@ Sur les sites d'animés, la note affichée est souvent celle des visiteurs : sur
 
 ## Notes de livraison
 
-- **Animés** : adaptateur pour les sites au thème WordPress Madara, reconnu par le nom du site ou par sa structure (cartes `.page-item-detail.video`, fiche avec titres romaji ou japonais). Titres nettoyés (`(VF)`, `(VOSTFR)`, `(JAP)`, `(CN)`), année `(2026)` lue, saison lue (`2` final, `S2`, `Saison 2`, `Season 2`, `2nd Season`, `第2期`) ; VF et VOSTFR d'un même animé ne font qu'une ligne. Les vignettes dont le texte est un nom de fichier (« thumb_… ») ne sont plus prises pour des titres.
+- **Animés** : adaptateur pour les sites au thème WordPress Madara, reconnu à sa structure (cartes `.page-item-detail.video`, fiche avec titres romaji ou japonais). Titres nettoyés (`(VF)`, `(VOSTFR)`, `(JAP)`, `(CN)`), année `(2026)` lue, saison lue (`2` final, `S2`, `Saison 2`, `Season 2`, `2nd Season`, `第2期`) ; VF et VOSTFR d'un même animé ne font qu'une ligne. Les vignettes dont le texte est un nom de fichier (« thumb_… ») ne sont plus prises pour des titres.
 - **Note AniList** de la saison affichée, sur 10, sans clé : popup (« AniList, saison 2 · 12 300 votants ») et bulle des pastilles (« Voir sur AniList »). Saison 2 et suivantes par le nom de la fiche de suite, sinon par la relation `SEQUEL` depuis la saison 1. Sans note pondérée, moyenne brute à partir de 50 votants, sinon « pas de note ».
 - Titres reconnus par TMDB ou OMDb comme animation japonaise : note AniList si la fiche est sûre, sinon note IMDb ou TMDB comme avant. Animé introuvable sur AniList : cherché comme une série.
 - Sans clé OMDb ni TMDB, le popup montre quand même les animés de la page.
 - Requêtes AniList groupées (8 demandes par requête GraphQL), 25 par minute au plus, 429 réessayé ; cache 7 jours, 1 jour pour un animé en cours ou introuvable. Interrupteur « Notes AniList pour les animés » dans les options (activé). Nouvelle autorisation `graphql.anilist.co` (ADR 0005) : Brave peut la signaler au rechargement.
 - Écart à la spec : « Part 2 » reste dans le titre (c'est le nom de la fiche AniList) au lieu d'être lu comme une saison.
-- Vérifié : Vitest (184 tests), ESLint, Chromium sur les pages de test Madara sans aucune clé, AniList simulé (popup, pastilles, bulle, fiche). Non vérifié : voiranime.cx et la vraie API AniList dans Brave.
+- Vérifié : Vitest (184 tests), ESLint, Chromium sur les pages de test Madara sans aucune clé, AniList simulé (popup, pastilles, bulle, fiche). Non vérifié : un vrai site au thème Madara et la vraie API AniList dans Brave.

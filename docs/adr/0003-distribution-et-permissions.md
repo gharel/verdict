@@ -5,7 +5,7 @@
 
 ## Contexte
 
-L'utilisateur ne veut pas publier sur le Chrome Web Store. L'extension doit pourtant pouvoir lire n'importe quelle page, ce qui demanderait la permission la plus large (« lire et modifier toutes vos données sur tous les sites »). Certains sites visés (Flemmix, Wiflix) changent souvent d'extension de domaine.
+L'utilisateur ne veut pas publier sur le Chrome Web Store. L'extension doit pourtant pouvoir lire n'importe quelle page, ce qui demanderait la permission la plus large (« lire et modifier toutes vos données sur tous les sites »). Certains sites visés changent souvent d'extension de domaine.
 
 ## Décision
 

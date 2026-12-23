@@ -5,7 +5,7 @@
 
 ## Contexte
 
-Les sites visés mêlent films et séries (Netflix, Prime Video, Disney+, Canal+, rubrique « séries » de Flemmix et Wiflix). Jusqu'en 0.4, une série est cherchée comme un film : au mieux introuvable, au pire confondue avec un film du même nom. La 0.5 reconnaît les séries et affiche leur note IMDb, avec la même règle de prudence que pour les films.
+Les sites visés mêlent films et séries (Netflix, Prime Video, Disney+, Canal+, rubrique « séries » des sites au modèle DLE). Jusqu'en 0.4, une série est cherchée comme un film : au mieux introuvable, au pire confondue avec un film du même nom. La 0.5 reconnaît les séries et affiche leur note IMDb, avec la même règle de prudence que pour les films.
 
 ## Critères d'acceptation
 
@@ -18,7 +18,7 @@ Les sites visés mêlent films et séries (Netflix, Prime Video, Disney+, Canal+
 - [ ] Chaque titre détecté porte un **type** : `film`, `serie` ou `inconnu`.
 - [ ] Données structurées : `TVSeries` et `TVSeason` (avec la série parente) donnent `serie` ; Open Graph `video.tv_show` aussi.
 - [ ] Indices dans le texte : « Saison 2 », « S02 », « – Saison 3 », « Season 1 », « (série) », « Mini-série » donnent `serie` et sont **retirés du titre** cherché (« Dexter : Resurrection – Saison 2 » → « Dexter : Resurrection », saison 2).
-- [ ] Indices dans l'adresse du lien ou de la page : un chemin qui contient `serie`, `series`, `tv-show` ou `/tv/` donne `serie` (Flemmix et Wiflix : `/serie-en-streaming/`, relevé le 3 décembre 2026).
+- [ ] Indices dans l'adresse du lien ou de la page : un chemin qui contient `serie`, `series`, `tv-show` ou `/tv/` donne `serie` (modèle DLE : `/serie-en-streaming/`, relevé le 3 décembre 2026).
 - [ ] Adaptateurs : Allociné (`/series/`), SensCritique (`/serie/`), Letterboxd (aucune série), Netflix, Prime Video, Disney+ et Canal+ donnent `inconnu` quand la page ne le dit pas.
 
 ### Recherche
@@ -49,8 +49,8 @@ Les sites visés mêlent films et séries (Netflix, Prime Video, Disney+, Canal+
 
 - Vitest : extraction des indices de saison (« – Saison 2 », « S02E05 », « Season 1 », titres qui contiennent un nombre sans être une saison : « 12 12 12 », « 1917 ») ; type déduit des données structurées et des adresses ; correspondance film contre série du même nom (« Fargo » 1996 et 2014, « The Office ») ; année de première diffusion ; clés de cache ; réglage désactivé.
 - Recherche : réponses TMDB `/search/tv`, `/search/multi`, `/tv/{id}/external_ids` et OMDb `type=series` simulées.
-- Pages de test : rubrique séries au modèle DLE (structure Flemmix relevée), fiche JSON-LD `TVSeries`, page mêlant films et séries.
-- Chromium : popup et pastilles sur ces pages, API simulées. Brave à la main : Flemmix (films et séries), Netflix, une fiche série d'Allociné.
+- Pages de test : rubrique séries au modèle DLE (structure relevée), fiche JSON-LD `TVSeries`, page mêlant films et séries.
+- Chromium : popup et pastilles sur ces pages, API simulées. Brave à la main : un site au modèle DLE (films et séries), Netflix, une fiche série d'Allociné.
 
 ## Hors périmètre
 
@@ -64,10 +64,10 @@ Les sites visés mêlent films et séries (Netflix, Prime Video, Disney+, Canal+
 - Type inconnu : TMDB `/search/multi` (personnes écartées) ou OMDb sans `type` (épisodes et jeux écartés) ; pas de requête OMDb de plus qu'en 0.4.
 - Le compte du popup dit « titres » ; la bulle d'une pastille survolée passe au-dessus des pastilles voisines.
 - Vérifié : Vitest (128 tests), ESLint, Chromium sur une rubrique séries au modèle DLE avec API simulées (popup, saisons dépliées, pastilles et bulle). Non vérifié : Brave, vraies API (notamment la forme réelle des réponses `Season=` d'OMDb), Allociné et Netflix en séries.
-- 0.5.1, après essai dans Brave (mode pastilles actif, aucune pastille sur Flemmix) : les cartes Flemmix n'ont pas d'année dans le titre, donc la plupart des titres restaient « à confirmer » et rien n'était posé. L'adaptateur DLE lit maintenant l'année dans « Date de sortie » (fiche masquée de la carte), et le carrousel donne le titre complet (alt de l'image) et le titre original. Une pastille grise « ? » marque les titres à confirmer, « – » ceux sans note. Vérifié dans Chromium sur la vraie page servie localement (le site renvoie 403 au navigateur automatisé).
+- 0.5.1, après essai dans Brave (mode pastilles actif, aucune pastille sur un site au modèle DLE) : ses cartes n'ont pas d'année dans le titre, donc la plupart des titres restaient « à confirmer » et rien n'était posé. L'adaptateur DLE lit maintenant l'année dans « Date de sortie » (fiche masquée de la carte), et le carrousel donne le titre complet (alt de l'image) et le titre original. Une pastille grise « ? » marque les titres à confirmer, « – » ceux sans note. Vérifié dans Chromium sur la vraie page servie localement (le site renvoie 403 au navigateur automatisé).
 - Options : champ « Ajouter un site » (adresse saisie, demande d'accès à ce site, ajout à la liste).
-- 0.5.2 : diagnostic dans Brave : l'extension tournait encore en 0.1 (installée à 21 h 14, service worker 0.1.0, aucun accès à flemmix.co), les pages étant relues sur le disque. D'où les clés de textes brutes, le mode pastilles sans effet et « Accès refusé » dans les options (la 0.1 ne déclare pas d'accès facultatif). Popup et options détectent l'écart de version et proposent « Recharger Verdict » (`chrome.runtime.reload`, non vérifiable en test automatisé : Chromium désactive une extension chargée en ligne de commande quand elle se recharge).
+- 0.5.2 : diagnostic dans Brave : l'extension tournait encore en 0.1 (installée à 21 h 14, service worker 0.1.0, aucun accès au site), les pages étant relues sur le disque. D'où les clés de textes brutes, le mode pastilles sans effet et « Accès refusé » dans les options (la 0.1 ne déclare pas d'accès facultatif). Popup et options détectent l'écart de version et proposent « Recharger Verdict » (`chrome.runtime.reload`, non vérifiable en test automatisé : Chromium désactive une extension chargée en ligne de commande quand elle se recharge).
 - Filtre « Tout · Films · Séries » avec les nombres, dans le popup.
 - Pastilles centrées sous un titre centré ; placement en style en ligne prioritaire, car les règles de la page (`* { margin: 0 }`) l'emportent sur `:host`.
-- 0.5.3 : 25 textes contenaient un caractère de contrôle à la place de « : » ou « ? » (affiché comme un carré) ; restaurés, et un test interdit désormais tout caractère de contrôle dans `_locales`. Pastille coupée par un conteneur à hauteur fixe (carrousel Flemmix) : elle passe au coin de l'affiche, revérifiée quand la carte change de taille (affiches chargées après la pose). « Notes par saison » devient un bouton encadré avec chevron.
-- 0.5.4 : sur Flemmix, la coupure vient de `.owl-stage-outer` (255 px, posé par le carrousel après chargement), quatre niveaux au-dessus de la carte : la vérification remonte désormais dix ancêtres, est relancée au chargement de la page et à chaque balayage, et s'applique aussi aux titres repris ailleurs sur la page (cadre : le lien qui contient le titre). Options : zones de message vides masquées, marges par défaut des paragraphes et titres annulées (grands vides sous les champs).
+- 0.5.3 : 25 textes contenaient un caractère de contrôle à la place de « : » ou « ? » (affiché comme un carré) ; restaurés, et un test interdit désormais tout caractère de contrôle dans `_locales`. Pastille coupée par un conteneur à hauteur fixe (carrousel du modèle DLE) : elle passe au coin de l'affiche, revérifiée quand la carte change de taille (affiches chargées après la pose). « Notes par saison » devient un bouton encadré avec chevron.
+- 0.5.4 : sur un site au modèle DLE, la coupure vient de `.owl-stage-outer` (255 px, posé par le carrousel après chargement), quatre niveaux au-dessus de la carte : la vérification remonte désormais dix ancêtres, est relancée au chargement de la page et à chaque balayage, et s'applique aussi aux titres repris ailleurs sur la page (cadre : le lien qui contient le titre). Options : zones de message vides masquées, marges par défaut des paragraphes et titres annulées (grands vides sous les champs).

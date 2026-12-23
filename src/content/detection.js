@@ -162,7 +162,7 @@
   const SITES = {};
 
   /**
-   * Nom d'un site sans www, sans extension ni suffixe : « flemmix.co » → « flemmix », « amazon.co.uk » → « amazon ».
+   * Nom d'un site sans www, sans extension ni suffixe : « exemple.co » → « exemple », « amazon.co.uk » → « amazon ».
    * @param {string} hote
    */
   function nomSite(hote) {
@@ -178,7 +178,7 @@
   }
 
   /**
-   * Clé de site : la clé de l'adaptateur si le nom le désigne (« wiflix-pro » → « wiflix »), sinon le nom.
+   * Clé de site : la clé de l'adaptateur si le nom le désigne (« netflix-2 » → « netflix »), sinon le nom.
    * @param {string} hote
    */
   function cleSite(hote) {
@@ -338,7 +338,7 @@
   /** @param {Element | null | undefined} el @param {string} nom */
   const attribut = (el, nom) => texte(el?.getAttribute(nom) ?? '');
 
-  // Modèle DLE (Flemmix, Wiflix), relevé le 3 décembre 2026 : cartes .mov (titre sans année, année dans
+  // Modèle DLE (DataLife Engine), relevé le 3 décembre 2026 : cartes .mov (titre sans année, année dans
   // « Date de sortie » de la fiche masquée .movie-lines), carrousel (.item : titre complet dans l'alt de
   // l'image, titre original en .title0), colonne latérale (.mov-side-title).
   const dle = (doc) => {
@@ -380,8 +380,9 @@
       }),
     ];
   };
-  SITES.flemmix = dle;
-  SITES.wiflix = dle;
+
+  /** Modèle DLE reconnu à sa structure, quel que soit le nom du site. @param {Document} doc */
+  const estDle = (doc) => Boolean(doc.querySelector('a.mov-t, .mov-side-title, .item .title0'));
 
   SITES.allocine = (doc) =>
     tous(doc, '.entity-card, .card.entity-card').map((carte) => {
@@ -445,7 +446,7 @@
       };
     });
 
-  // Thème WordPress « Madara » (voiranime…), relevé le 3 décembre 2026 : cartes .page-item-detail.video
+  // Thème WordPress « Madara », relevé le 3 décembre 2026 : cartes .page-item-detail.video
   // (titre en .post-title a, suffixes (VF), (JAP), saison en fin de titre), fiche .profile-manga (titre en
   // .post-title h1, titres romaji, anglais, japonais et date de début dans .summary-heading / .summary-content).
   const madara = (doc) => {
@@ -486,16 +487,23 @@
     }
     return films;
   };
-  SITES.voiranime = madara;
 
   /** Thème Madara reconnu à sa structure, côté animés (les sites de mangas sont hors périmètre). @param {Document} doc */
   const estMadaraAnime = (doc) =>
     Boolean(doc.querySelector('.page-item-detail.video .post-title a')) ||
     (Boolean(doc.querySelector('.profile-manga .post-title h1')) && tous(doc, '.summary-heading').some((h) => /^(romaji|native)$/i.test(contenu(h))));
 
+  /** L'adaptateur du nom du site, sinon celui de la structure reconnue. @param {Document} doc */
+  const adaptateurDe = (doc) => {
+    const parNom = SITES[cleSite(doc.location?.hostname ?? '')];
+    if (parNom) return parNom;
+    if (estDle(doc)) return dle;
+    return estMadaraAnime(doc) ? madara : undefined;
+  };
+
   /** @param {Document} doc @param {(f: Film) => void} ajouter */
   function lireSite(doc, ajouter) {
-    const adaptateur = SITES[cleSite(doc.location?.hostname ?? '')] ?? (estMadaraAnime(doc) ? madara : undefined);
+    const adaptateur = adaptateurDe(doc);
     if (!adaptateur) return;
     try {
       for (const f of adaptateur(doc)) {

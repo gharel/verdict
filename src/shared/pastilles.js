@@ -5,7 +5,7 @@ export const FICHIERS_PASTILLES = Object.freeze(['src/content/detection.js', 'sr
 /** Autorisation demandée pour « Pastilles sur tous les sites ». */
 export const TOUS_LES_SITES = Object.freeze(['https://*/*', 'http://*/*']);
 
-/** @param {string} origine « https://flemmix.co » */
+/** @param {string} origine « https://www.allocine.fr » */
 export const motifOrigine = (origine) => `${origine}/*`;
 
 /**
@@ -30,7 +30,7 @@ export function scriptsPastilles({ sites, tousLesSites, accordees }) {
 }
 
 /**
- * Autres domaines du même site déjà en mode pastilles (« flemmix.co » quand on visite « flemmix.cc »).
+ * Autres domaines du même site déjà en mode pastilles (« exemple.co » quand on visite « exemple.cc »).
  * @param {Record<string, string>} sites
  * @param {string} origine
  * @param {(hote: string) => string} cleSite
@@ -43,7 +43,7 @@ export function autresDomaines(sites, origine, cleSite) {
 }
 
 /**
- * Origine d'un site saisi dans les options : « flemmix.co », « www.allocine.fr/film » ou une adresse complète.
+ * Origine d'un site saisi dans les options : « allocine.fr », « www.allocine.fr/film » ou une adresse complète.
  * Null si la saisie n'est pas un site web.
  * @param {string} saisie
  * @returns {string | null}

@@ -44,9 +44,9 @@ describe('réglages', () => {
 });
 
 describe('enregistrement du script de pastilles', () => {
-  const sites = { 'https://flemmix.co': 'pastilles', 'https://www.allocine.fr': 'pastilles', 'https://www.netflix.com': 'liste' };
+  const sites = { 'https://cineexemple.example': 'pastilles', 'https://www.allocine.fr': 'pastilles', 'https://www.netflix.com': 'liste' };
   it('seulement les sites dont l’autorisation est accordée', () => {
-    expect(scriptsPastilles({ sites, tousLesSites: false, accordees: ['https://flemmix.co/*'] })).toEqual({ matches: ['https://flemmix.co/*'], excludeMatches: [] });
+    expect(scriptsPastilles({ sites, tousLesSites: false, accordees: ['https://cineexemple.example/*'] })).toEqual({ matches: ['https://cineexemple.example/*'], excludeMatches: [] });
     expect(scriptsPastilles({ sites, tousLesSites: false, accordees: [] }).matches).toEqual([]);
   });
   it('tous les sites, sauf ceux passés en liste', () => {
@@ -60,22 +60,22 @@ describe('enregistrement du script de pastilles', () => {
   });
   it('autres domaines du même site', () => {
     const cleSite = globalThis.__verdict.cleSite;
-    expect(autresDomaines({ 'https://flemmix.co': 'pastilles', 'https://www.allocine.fr': 'pastilles' }, 'https://flemmix.lol', cleSite)).toEqual(['https://flemmix.co']);
-    expect(autresDomaines({ 'https://flemmix.co': 'liste' }, 'https://flemmix.lol', cleSite)).toEqual([]);
+    expect(autresDomaines({ 'https://cineexemple.example': 'pastilles', 'https://www.allocine.fr': 'pastilles' }, 'https://cineexemple.test', cleSite)).toEqual(['https://cineexemple.example']);
+    expect(autresDomaines({ 'https://cineexemple.example': 'liste' }, 'https://cineexemple.test', cleSite)).toEqual([]);
     expect(autresDomaines({ 'https://www.allocine.fr': 'pastilles' }, 'https://example.org', cleSite)).toEqual([]);
   });
 });
 
 describe('site saisi dans les options', () => {
   it.each([
-    ['flemmix.co', 'https://flemmix.co'],
+    ['cineexemple.example', 'https://cineexemple.example'],
     [' www.allocine.fr/film/aucinema/ ', 'https://www.allocine.fr'],
-    ['https://wiflix-pro.net/serie/x.html', 'https://wiflix-pro.net'],
+    ['https://cineexemple-pro.example/serie/x.html', 'https://cineexemple-pro.example'],
     ['http://localhost:5173/page', 'http://localhost:5173'],
-    ['flemmix', null],
-    ['ftp://flemmix.co', null],
+    ['cineexemple', null],
+    ['ftp://cineexemple.example', null],
     ['chrome://extensions', null],
-    ['flem mix.co', null],
+    ['cine exemple.co', null],
     ['', null],
   ])('%j', (saisie, attendu) => expect(origineDepuisSaisie(saisie)).toBe(attendu));
 });

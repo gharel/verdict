@@ -17,18 +17,22 @@ const titres = (films) => films.map((f) => (f.annee ? `${f.titre} (${f.annee})` 
 
 describe('noms de sites', () => {
   it.each([
-    ['flemmix.co', 'flemmix', 'flemmix'],
-    ['www.flemmix.cc', 'flemmix', 'flemmix'],
-    ['wiflix-pro.net', 'wiflix-pro', 'wiflix'],
+    ['cineexemple.example', 'cineexemple', undefined],
+    ['www.cineexemple.test', 'cineexemple', undefined],
+    ['netflix-2.example', 'netflix-2', 'netflix'],
     ['www.amazon.co.uk', 'amazon', 'amazon'],
     ['www.netflix.com', 'netflix', 'netflix'],
     ['www.allocine.fr', 'allocine', 'allocine'],
-    ['flemmixage.org', 'flemmixage', undefined],
+    ['netflixage.example', 'netflixage', undefined],
     ['example.org', 'example', undefined],
   ])('%s', (hote, nom, cle) => {
     expect(v.nomSite(hote)).toBe(nom);
     const c = v.cleSite(hote);
     expect(v.sites.includes(c) ? c : undefined).toBe(cle);
+  });
+
+  it('seuls des sites légaux sont nommés : les autres se reconnaissent à leur structure', () => {
+    expect([...v.sites].sort()).toEqual(['allocine', 'amazon', 'canalplus', 'disneyplus', 'letterboxd', 'netflix', 'primevideo', 'senscritique']);
   });
 });
 
@@ -89,8 +93,8 @@ describe('détection générique (0.2)', () => {
 });
 
 describe('adaptateurs (0.4)', () => {
-  it('modèle DLE, quelle que soit l’extension du domaine, sans doublon', () => {
-    for (const url of ['https://flemmix.co/film-en-streaming/', 'https://flemmix.lol/', 'https://wiflix-pro.net/']) {
+  it('modèle DLE reconnu à sa structure, quel que soit le nom du site, sans doublon', () => {
+    for (const url of ['https://cineexemple.example/film-en-streaming/', 'https://cineexemple.test/', 'https://cineexemple-pro.example/']) {
       const films = v.detecter(charger('dle.html', url));
       expect(titres(films)).toEqual(['L\'Odyssée (2026)', 'Inception (2010)', 'Le Parrain (1972)']);
       expect(films[0].source).toBe('site');
@@ -116,7 +120,7 @@ describe('adaptateurs (0.4)', () => {
   });
 
   it('adaptateur cassé : retombe sur la détection générique sans erreur', () => {
-    const doc = charger('dle.html', 'https://flemmix.co/');
+    const doc = charger('dle.html', 'https://cineexemple.example/');
     const original = doc.querySelectorAll.bind(doc);
     doc.querySelectorAll = (sel) => {
       if (String(sel).includes('mov')) throw new Error('structure changée');
@@ -138,14 +142,14 @@ describe('popup', () => {
   });
 });
 
-describe('Flemmix, structure réelle (0.5)', () => {
+describe('modèle DLE, structure réelle (0.5)', () => {
   it('année des cartes dans « Date de sortie », titre complet du carrousel dans l’alt, titre original', () => {
-    const films = v.detecter(charger('flemmix-reel.html', 'https://flemmix.co/film-en-streaming/'));
+    const films = v.detecter(charger('dle-reel.html', 'https://cineexemple.example/film-en-streaming/'));
     const parTitre = Object.fromEntries(films.map((f) => [f.titre, f]));
     expect(parTitre['L\'Odyssée']).toMatchObject({ annee: 2026, type: 'film' });
     expect(parTitre['L\'Odyssée'].titreOriginal).toBe('The Odyssey');
     expect(parTitre['Street Fighter']).toMatchObject({ annee: 2026, type: 'film' });
-    expect(films.every((f) => !/flemmix/i.test(f.titre))).toBe(true);
+    expect(films.every((f) => !/cineexemple/i.test(f.titre))).toBe(true);
   });
 });
 
@@ -168,7 +172,7 @@ describe('animés, thème Madara (spec 007)', () => {
   });
 
   it('accueil : titres nettoyés, saisons, doublons VF et VOSTFR fusionnés, type animé', () => {
-    const films = v.detecter(charger('madara.html', 'https://voiranime.cx/'));
+    const films = v.detecter(charger('madara.html', 'https://animes.example/accueil/'));
     expect(films.map((f) => [f.titre, f.annee, f.saison])).toEqual([
       ['A Returner’s Magic Should Be Special', undefined, 2],
       ['Shin Tennis no Ouji-sama: U-17 WORLD CUP', undefined, 2],

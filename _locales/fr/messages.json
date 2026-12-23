@@ -481,7 +481,7 @@
     "message": "Ajouter un site"
   },
   "siteExemple": {
-    "message": "flemmix.co"
+    "message": "allocine.fr"
   },
   "autoriser": {
     "message": "Autoriser"
@@ -490,7 +490,7 @@
     "message": "Adresse du site, sans le reste du lien. Brave demande alors l’accès à ce site : acceptez pour que les pastilles s’y affichent."
   },
   "siteInvalide": {
-    "message": "Adresse non reconnue : saisissez par exemple flemmix.co."
+    "message": "Adresse non reconnue : saisissez par exemple allocine.fr."
   },
   "autorisationRefuseeSite": {
     "message": "Accès refusé dans la fenêtre de Brave : le site n’a pas été ajouté."

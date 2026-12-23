@@ -64,7 +64,7 @@ Première version utilisable : charger Verdict dans Brave, saisir une clé, ouvr
 
 - Détection générique des affiches et des « Titre (année) », filtre « atténuer », « repérer sur la page » : 0.2.
 - Mode pastille, permissions par site, domaines changeants : 0.3.
-- Adaptateurs dédiés (Netflix, Allociné en liste, Flemmix, Wiflix…) : 0.4. En 0.1, une page de liste n'est reconnue que si elle publie du JSON-LD.
+- Adaptateurs dédiés (Netflix, Allociné en liste, modèle DLE…) : 0.4. En 0.1, une page de liste n'est reconnue que si elle publie du JSON-LD.
 - Séries : 0.5. Anglais, page d'installation définitive, Release automatique, vérification de version : 1.0.
 
 ## Décisions

@@ -37,9 +37,9 @@ OMDb seul cherche mal les titres français, d'où TMDB en premier. Chaque utilis
 Par ordre de fiabilité :
 
 1. **Données structurées** : JSON-LD `schema.org/Movie` (Allociné, IMDb, Letterboxd, SensCritique), Open Graph `video.movie`. Titre et année exacts.
-2. **Adaptateurs par site** : Netflix, Allociné, Prime Video, Disney+, SensCritique, Canal+, Letterboxd, Flemmix, Wiflix. Chacun sait où sont titre et vignette.
+2. **Adaptateurs par site** : Netflix, Allociné, Prime Video, Disney+, SensCritique, Canal+, Letterboxd, et les sites au modèle DLE, reconnus à leur structure. Chacun sait où sont titre et vignette.
 
-   **Domaines qui changent** (Flemmix, Wiflix changent souvent d'extension : `.co`, `.cc`, `.org`…) : un adaptateur se reconnaît par le **nom du site sans l'extension** (`flemmix`, `wiflix`), jamais par un domaine complet écrit en dur. Les permissions Chrome ne savent pas exprimer « n'importe quelle extension » : au premier passage sur un nouveau domaine, le popup propose « Activer les pastilles sur ce domaine » en un clic, et l'ancien domaine est retiré de la liste. Option pour qui ne veut plus y penser : « Pastilles sur tous les sites » (une seule permission, plus large, demandée explicitement).
+   **Domaines qui changent** (certains sites changent souvent d'extension : `.co`, `.cc`, `.org`…) : un adaptateur se reconnaît par le **nom du site sans l'extension** ou par la structure de la page, jamais par un domaine complet écrit en dur. Les permissions Chrome ne savent pas exprimer « n'importe quelle extension » : au premier passage sur un nouveau domaine, le popup propose « Activer les pastilles sur ce domaine » en un clic, et l'ancien domaine est retiré de la liste. Option pour qui ne veut plus y penser : « Pastilles sur tous les sites » (une seule permission, plus large, demandée explicitement).
 3. **Heuristique générique** :
    - **affiches** : images au format portrait 2:3, dont on lit le texte alternatif (`alt`, `title`, `aria-label`) ;
    - **titres** : titres et liens suivis d'une année entre parenthèses, « Titre (1994) ».
@@ -123,4 +123,4 @@ Brave sur iPhone n'accepte pas les extensions : Verdict est pour l'ordinateur se
 
 Réponses du 3 décembre 2026 : deux clés mais une seule suffit ; zip seulement ; marque neutre de shadcn ; films d'abord, séries ensuite.
 
-Sites à adaptateur dédié, dans l'ordre (validé le 3 décembre 2026) : Netflix, Allociné, Prime Video, Disney+, SensCritique, Canal+, Letterboxd, Flemmix, Wiflix. Tous les autres sites passent par la détection générique.
+Sites à adaptateur dédié, dans l'ordre (validé le 3 décembre 2026) : Netflix, Allociné, Prime Video, Disney+, SensCritique, Canal+, Letterboxd, sites au modèle DLE. Tous les autres sites passent par la détection générique.

@@ -39,7 +39,7 @@ describe('indices de série dans un titre', () => {
 
 describe('type détecté', () => {
   it('rubrique séries au modèle DLE : séries par l’adresse, saisons séparées', () => {
-    const films = v.detecter(charger('dle-series.html', 'https://flemmix.co/serie-en-streaming/'));
+    const films = v.detecter(charger('dle-series.html', 'https://cineexemple.example/serie-en-streaming/'));
     expect(films.map((f) => [f.titre, f.saison, f.type])).toEqual([
       ['Dexter : Resurrection', 2, 'serie'],
       ['Tulsa King', 4, 'serie'],

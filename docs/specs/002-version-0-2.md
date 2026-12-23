@@ -5,7 +5,7 @@
 
 ## Contexte
 
-La 0.1 ne lit que les données structurées : une page de liste comme `flemmix.co/film-en-streaming/` (aucun JSON-LD, Open Graph « website ») n'affiche aucun film. La 0.2 reconnaît les films partout où un titre est suivi de son année, et les affiches dont le texte alternatif donne un titre.
+La 0.1 ne lit que les données structurées : une page de liste au modèle DLE (aucun JSON-LD, Open Graph « website ») n'affiche aucun film. La 0.2 reconnaît les films partout où un titre est suivi de son année, et les affiches dont le texte alternatif donne un titre.
 
 ## Critères d'acceptation
 
@@ -19,7 +19,7 @@ La 0.1 ne lit que les données structurées : une page de liste comme `flemmix.c
 
 ## Vérification
 
-Vitest sur jsdom : article « Titre (année) », imbrication `li > b`, affiches avec attributs, page DLE (Flemmix, Wiflix), doublons, validation des seuils. Parcours Chromium : popup sur une page servie, repérer, seuils.
+Vitest sur jsdom : article « Titre (année) », imbrication `li > b`, affiches avec attributs, page DLE, doublons, validation des seuils. Parcours Chromium : popup sur une page servie, repérer, seuils.
 
 ## Hors périmètre
 
