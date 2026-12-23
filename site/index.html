@@ -2,6 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<!-- Politique de sécurité : rien d’extérieur, aucun script ; les empreintes sont celles des deux feuilles de style de la page (tests/site.test.js). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self' 'sha256-HmpLf35vk72H3/ihxDS3BkPgPPfX2GfA6l3vWY2BFs8=' 'sha256-bSdxQVlCL61EAIICa8zgEQBeQlT5+HVBjopa8Mmq6kc='; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="darkreader-lock">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
