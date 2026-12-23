@@ -247,7 +247,7 @@
     "message": "Vider"
   },
   "confidentialite": {
-    "message": "Seuls le titre et l’année des films partent vers TMDB et OMDb. Vos clés restent dans ce navigateur. Aucune statistique d’usage."
+    "message": "Seuls le titre et l’année des films partent vers TMDB et OMDb, et le titre des animés vers AniList (désactivable). Vos clés restent dans ce navigateur. Aucune statistique d’usage."
   },
   "version": {
     "message": "Version $V$",
@@ -389,7 +389,12 @@
     "message": "Une seule autorisation, plus large : lire toutes les pages visitées. Un site passé en « Liste » depuis le popup en est exclu."
   },
   "nonReconnusAide": {
-    "message": "Textes pris pour des titres, mais absents de TMDB et d’OMDb. Pour en chercher un autrement : sélectionnez-le sur la page, clic droit, « Chercher la note »."
+    "message": "Textes pris pour des titres, mais introuvables dans $SOURCE$. Pour en chercher un autrement : sélectionnez-le sur la page, clic droit, « Chercher la note ».",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
   },
   "serie": {
     "message": "Série"
@@ -616,5 +621,14 @@
   },
   "erreur_quota_anilist": {
     "message": "AniList demande de ralentir : réessayez dans une minute."
+  },
+  "titresNonReconnus": {
+    "message": "Titres non reconnus"
+  },
+  "ajouterCleTmdb": {
+    "message": "Ajoutez une clé TMDB dans les options : elle retrouve les titres français."
+  },
+  "notesVersion": {
+    "message": "Notes de version"
   }
 }

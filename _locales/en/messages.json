@@ -247,7 +247,7 @@
     "message": "Clear"
   },
   "confidentialite": {
-    "message": "Only the title and year of movies are sent to TMDB and OMDb. Your keys stay in this browser. No usage statistics."
+    "message": "Only film titles and years are sent to TMDB and OMDb, and anime titles to AniList (can be turned off). Your keys stay in this browser. No usage statistics."
   },
   "version": {
     "message": "Version $V$",
@@ -389,7 +389,12 @@
     "message": "A single, broader permission: read every page you visit. A site switched to “List” from the popup is excluded."
   },
   "nonReconnusAide": {
-    "message": "Text taken for titles, but missing from TMDB and OMDb. To look one up another way, select it on the page, right-click, then “Look up the rating”."
+    "message": "Text taken for titles, but not found in $SOURCE$. To look one up another way, select it on the page, right-click, then “Look up the rating”.",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
   },
   "serie": {
     "message": "TV show"
@@ -616,5 +621,14 @@
   },
   "erreur_quota_anilist": {
     "message": "AniList asks to slow down: try again in a minute."
+  },
+  "titresNonReconnus": {
+    "message": "Titles not recognised"
+  },
+  "ajouterCleTmdb": {
+    "message": "Add a TMDB key in the options: it finds French titles."
+  },
+  "notesVersion": {
+    "message": "Release notes"
   }
 }

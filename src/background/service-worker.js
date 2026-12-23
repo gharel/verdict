@@ -329,7 +329,14 @@ chrome.runtime.onMessage.addListener((message, expediteur, repondre) => {
   };
   if (pageExtension) {
     Object.assign(actions, {
-      retenir: () => retenir(message.demande, message.candidat),
+      retenir: async () => {
+        const r = await retenir(message.demande, message.candidat);
+        // La pastille « ? » de la page devient la note tout de suite, sans rechargement.
+        if (r.etat === 'trouve' && typeof message.tabId === 'number') {
+          await chrome.scripting.executeScript({ target: { tabId: message.tabId }, func: () => globalThis.__verdictPastilles?.actualiser() }).catch(() => {});
+        }
+        return r;
+      },
       tester: () => tester(message.source, message.cle),
       etat: () => etat(),
       'vider-cache': () => cache.vider(),
@@ -352,7 +359,9 @@ chrome.runtime.onMessage.addListener((message, expediteur, repondre) => {
   return true;
 });
 
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener(({ reason } = {}) => {
+  // Première installation seulement : les options s’ouvrent pour y coller une clé.
+  if (reason === 'install') chrome.runtime.openOptionsPage();
   programmerMiseAJour();
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({ id: MENU, title: chrome.i18n.getMessage('menuChercher'), contexts: ['selection'] });

@@ -21,6 +21,8 @@
   const recherches = new Map();
   /** @type {Element[]} */
   const hotes = [];
+  /** Pastilles « ? » posées, à reprendre après un choix dans Verdict. @type {Map<Element, { el: Element, cle: string }>} */
+  const incertaines = new Map();
   /** @type {{ el: HTMLElement, opacity: string, filter: string }[]} */
   const attenues = [];
   /** Cadres passés en position relative pour y accueillir une pastille au coin. @type {HTMLElement[]} */
@@ -286,6 +288,7 @@
       }
     } else return;
     hotes.push(hote);
+    if (incertain) incertaines.set(hote, { el: _el, cle: cleDe(f) });
 
     if (reglages.attenuer.actif && !sansNote && arrondir(film.note) < reglages.attenuer.sous) {
       const cible = /** @type {HTMLElement | null} */ (f.carte ?? f.ancre);
@@ -302,16 +305,37 @@
     return { titre: f.titre, titreOriginal: f.titreOriginal, autresTitres: f.autresTitres, annee: f.annee, imdbId: f.imdbId, type: f.type, saison: f.saison };
   }
 
+  /** @param {any} f */
+  const cleDe = (f) => `${f.imdbId ?? ''}|${f.titre.toLowerCase()}|${f.annee ?? ''}|${f.type ?? ''}|${f.saison ?? ''}`;
+
   /** @param {Element} el */
   async function traiter(el) {
     const f = filmDe.get(el);
     if (!f || !actif) return;
-    const cle = `${f.imdbId ?? ''}|${f.titre.toLowerCase()}|${f.annee ?? ''}|${f.type ?? ''}|${f.saison ?? ''}`;
+    const cle = cleDe(f);
     if (!recherches.has(cle)) recherches.set(cle, envoyer({ type: 'chercher', demande: demande(f) }));
     const r = await recherches.get(cle);
     if (!actif || !r) return;
     if (r.etat === 'trouve') poser(el, f, r.film, r.saison);
     else if (r.etat === 'incertain') poser(el, f, { incertain: true, note: null }, null);
+  }
+
+  /** Après un choix dans Verdict : redemande les titres « à confirmer » et remplace leur « ? » par la note. */
+  async function actualiser() {
+    const attente = [...incertaines];
+    for (const [, { cle }] of attente) recherches.delete(cle);
+    await Promise.all(
+      attente.map(async ([hote, { el, cle }]) => {
+        const f = filmDe.get(el);
+        if (!f) return;
+        if (!recherches.has(cle)) recherches.set(cle, envoyer({ type: 'chercher', demande: demande(f) }));
+        const r = await recherches.get(cle);
+        if (!actif || r?.etat !== 'trouve' || !incertaines.delete(hote)) return;
+        hote.remove();
+        hotes.splice(hotes.indexOf(hote), 1);
+        poser(el, f, r.film, r.saison);
+      }),
+    );
   }
 
   const observateur =
@@ -369,10 +393,11 @@
       a.el.style.filter = a.filter;
     }
     filmDe.clear();
+    incertaines.clear();
     delete globalThis.__verdictPastilles;
   }
 
-  globalThis.__verdictPastilles = { arreter, balayer };
+  globalThis.__verdictPastilles = { arreter, balayer, actualiser };
 
   (async () => {
     const [r, c] = await Promise.all([envoyer({ type: 'reglages' }), envoyer({ type: 'textes' })]);

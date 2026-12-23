@@ -10,6 +10,8 @@ Les demandes explicites de l'utilisateur priment sur ce document.
 
 **Version 1.2.0 publiée le 23 décembre 2026** (spec 008) : logo « gh. » de retour à la page perso dans l'en-tête du popup, à côté des options (texte traduit `projetsPerso`) ; modèle DLE et thème Madara reconnus à la structure de la page, plus aucun nom de site de streaming illégal dans le dépôt.
 
+**Version 1.3.0 publiée le 24 décembre 2026** (spec 009) : retours d’usage (titre cherché jamais filtré, pastille « ? » mise à jour après le choix, titres non reconnus, débordements, clavier, options ouvertes à l’installation) et notes de version dans les options.
+
 ## Le produit
 
 Une extension Manifest V3 pour Brave (et tout navigateur Chromium, ordinateur seulement) qui reconnaît les films d'une page (données structurées, adaptateurs par site, affiches et « Titre (année) ») et affiche leur note IMDb, soit dans une **liste** du popup, soit en **pastille** à côté du titre. Code couleur : rouge sous 5, orange de 5 à 6,9, jaune de 7 à 7,9, vert à 8 et plus, gris sans note ou film incertain.
@@ -43,7 +45,7 @@ docs/                PLAN.md, adr/, specs/, captures/ (captures de la maquette)
 | `npm run icones` | PNG des icônes depuis `icones/verdict.svg` (Playwright requis, voir `outils/icones.mjs`) |
 | `npm run captures` | Captures de `site/captures/` depuis `tests/pages/vitrine.html`, notes simulées (Playwright requis) |
 
-**Publier une version** : version identique dans `manifest.json` et `package.json`, notes de livraison remplies dans la spec, puis tag `vX.Y.Z` poussé : `.github/workflows/release.yml` vérifie, zippe et publie la Release (`verdict-X.Y.Z.zip` et `verdict.zip`, lien fixe de la page d'installation). Le zip contient un dossier `verdict/`.
+**Publier une version** : entrée ajoutée en tête de `src/options/notes-version.js` (français et anglais, fenêtre « Notes de version » des options ; `notes.js` et `notes.css` sont des copies de `perso/socle`, à ne pas modifier), version identique dans `manifest.json` et `package.json`, notes de livraison remplies dans la spec, puis tag `vX.Y.Z` poussé : `.github/workflows/release.yml` vérifie, zippe et publie la Release (`verdict-X.Y.Z.zip` et `verdict.zip`, lien fixe de la page d'installation). Le zip contient un dossier `verdict/`.
 
 **Piège Brave/Chrome** : une extension non empaquetée garde la version installée (service worker, textes `_locales`, autorisations du manifeste) tant qu'on ne clique pas sur « Recharger », alors que popup et options sont relus sur le disque. Popup et options comparent les deux versions (`src/shared/version.js`) et proposent de recharger.
 

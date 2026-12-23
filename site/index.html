@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Politique de sécurité : rien d’extérieur, aucun script ; les empreintes sont celles des deux feuilles de style de la page (tests/site.test.js). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self' 'sha256-HmpLf35vk72H3/ihxDS3BkPgPPfX2GfA6l3vWY2BFs8=' 'sha256-bSdxQVlCL61EAIICa8zgEQBeQlT5+HVBjopa8Mmq6kc='; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self' 'sha256-HmpLf35vk72H3/ihxDS3BkPgPPfX2GfA6l3vWY2BFs8=' 'sha256-id4o65h9spSlCdb7O5XLF7ogebJRlK0J4PalXep8hHY='; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="darkreader-lock">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
@@ -31,6 +31,7 @@ a { color: inherit; text-underline-offset: 3px; }
 code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; padding: 1px 5px; border-radius: 6px; background: var(--muted); color: var(--foreground); overflow-wrap: anywhere; }
 .marque { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: var(--text-lg); }
 .marque img { width: 28px; height: 28px; }
+.icone-texte { vertical-align: -4px; }
 .entete { display: grid; gap: 20px; }
 /* Retour à la page perso : le logo « gh. » du socle, à droite de la marque. */
 .barre { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -110,14 +111,14 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8p
       <li><div><h3>Dézipper le fichier téléchargé</h3><p>Vous obtenez un dossier <code>verdict</code>. Rangez-le à un endroit où il restera : Brave le lit à chaque démarrage.</p></div></li>
       <li><div><h3>Ouvrir les extensions</h3><p>Tapez <code>brave://extensions</code> dans la barre d’adresse (<code>chrome://extensions</code> dans Chrome).</p></div></li>
       <li><div><h3>Activer le mode développeur</h3><p>Interrupteur en haut à droite de la page.</p></div></li>
-      <li><div><h3>Charger l’extension non empaquetée</h3><p>Choisissez le dossier <code>verdict</code>. Épinglez ensuite l’icône V dans la barre d’outils.</p></div></li>
+      <li><div><h3>Charger l’extension non empaquetée</h3><p>Choisissez le dossier <code>verdict</code>. Épinglez ensuite l’icône au marteau <img class="icone-texte" src="verdict.svg" width="18" height="18" alt=""> dans la barre d’outils.</p></div></li>
     </ol>
     <p class="encart">Verdict n’est pas sur le Chrome Web Store : Brave rappellera au démarrage qu’une extension « en mode développeur » est installée. C’est normal.</p>
   </section>
 
   <section aria-labelledby="titre-cles">
     <h2 id="titre-cles">Ajouter une clé gratuite</h2>
-    <p>Les notes viennent de deux services gratuits. Une seule clé suffit ; avec les deux, Verdict reconnaît aussi les titres traduits. Collez-la dans les options de Verdict, qui s’ouvrent au premier lancement.</p>
+    <p>Les notes viennent de deux services gratuits. Une seule clé suffit ; avec les deux, Verdict reconnaît aussi les titres traduits. Collez-la dans les options de Verdict, qui s’ouvrent à l’installation.</p>
     <div class="grille">
       <div class="ui-card">
         <h3>OMDb</h3>
@@ -138,7 +139,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8p
     <div class="grille">
       <div class="ui-card">
         <h3>Liste</h3>
-        <p>Cliquez sur l’icône V (ou <code>Alt+Maj+V</code>) : les films et séries de la page, avec leur note, un filtre par note et par type. Rien n’est lu tant que vous ne cliquez pas.</p>
+        <p>Cliquez sur l’icône au marteau <img class="icone-texte" src="verdict.svg" width="18" height="18" alt=""> (ou <code>Alt+Maj+V</code>) : les films et séries de la page, avec leur note, un filtre par note et par type. Rien n’est lu tant que vous ne cliquez pas.</p>
       </div>
       <div class="ui-card">
         <h3>Pastilles</h3>
@@ -146,7 +147,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8p
       </div>
       <div class="ui-card">
         <h3>Sites reconnus</h3>
-        <p>IMDb, Letterboxd, AlloCiné, Netflix et quelques autres ont un adaptateur dédié, de même que les sites d’animés construits sur le thème WordPress Madara ; ailleurs, Verdict lit les fiches de films, les titres suivis de leur année et les affiches.</p>
+        <p>Letterboxd, AlloCiné, Netflix et quelques autres ont un adaptateur dédié, de même que les sites d’animés construits sur le thème WordPress Madara ; ailleurs, IMDb compris, Verdict lit les fiches de films, les titres suivis de leur année et les affiches.</p>
       </div>
       <div class="ui-card">
         <h3>Un titre manque ?</h3>

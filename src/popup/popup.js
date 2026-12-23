@@ -137,7 +137,8 @@ function meta(ligne) {
     if (f.note === null) morceaux.push(t('sansNote'));
   } else if (r.etat === 'incertain') morceaux.push(t('aConfirmer'));
   else if (r.etat === 'introuvable') {
-    const cles = etat.mode === 'tmdb' ? 'TMDB' : etat.mode === 'omdb' ? 'OMDb' : etat.mode ? 'TMDB, OMDb' : '';
+    // Seuls les services réellement consultés : avec une clé TMDB, la recherche par titre ne passe pas par OMDb.
+    const cles = !etat.mode ? '' : etat.mode === 'omdb' ? 'OMDb' : etat.mode === 'les-deux' && ligne.demande.imdbId ? 'OMDb, TMDB' : 'TMDB';
     const sources = ligne.demande.type === 'anime' && etat.anilist ? ['AniList', cles] : [cles || 'TMDB, OMDb'];
     morceaux.push(t('introuvable', sources.filter(Boolean).join(', ')));
   }
@@ -200,7 +201,7 @@ function blocSaisons(ligne) {
   if (r.film.saisons > 1 || (r.film.saisons === 1 && !r.saison)) {
     const id = `saisons-${ligne.id}`;
     enfants.push(
-      creer('button', { class: 'ui-btn ui-btn--outline ui-btn--sm film__bouton-saisons', type: 'button', 'aria-expanded': String(Boolean(ligne.saisonsOuvertes)), 'aria-controls': id, onclick: () => basculerSaisons(ligne) }, [
+      creer('button', { class: 'ui-btn ui-btn--outline ui-btn--sm film__bouton-saisons', 'data-cle': `${ligne.id}:saisons`, type: 'button', 'aria-expanded': String(Boolean(ligne.saisonsOuvertes)), 'aria-controls': id, onclick: () => basculerSaisons(ligne) }, [
         creer('span', { texte: t(ligne.saisonsOuvertes ? 'masquerSaisons' : 'notesParSaison') }),
         icone('#i-chevron'),
       ]),
@@ -238,12 +239,12 @@ function ligneFilm(ligne) {
   if (affiche instanceof HTMLImageElement) affiche.addEventListener('error', () => affiche.replaceWith(creer('span', { class: 'affiche', 'aria-hidden': 'true' })), { once: true });
 
   const titre = film
-    ? creer('a', { href: film.lien, target: '_blank', rel: 'noopener noreferrer', texte: ligne.demande.titre })
+    ? creer('a', { 'data-cle': `${ligne.id}:titre`, href: film.lien, target: '_blank', rel: 'noopener noreferrer', texte: ligne.demande.titre })
     : document.createTextNode(ligne.demande.titre);
 
   const actions = creer('div', { class: 'film__actions' }, [
     ligne.demande.reperable && etat.onglet
-      ? creer('button', { class: 'ui-btn ui-btn--ghost ui-btn--icon ui-btn--sm film__reperer', type: 'button', 'aria-label': t('reperer', ligne.demande.titre), title: t('reperer', ligne.demande.titre), onclick: () => reperer(ligne.demande.index) }, [icone('#i-viser')])
+      ? creer('button', { class: 'ui-btn ui-btn--ghost ui-btn--icon ui-btn--sm film__reperer', 'data-cle': `${ligne.id}:reperer`, type: 'button', 'aria-label': t('reperer', ligne.demande.titre), title: t('reperer', ligne.demande.titre), onclick: () => reperer(ligne.demande.index) }, [icone('#i-viser')])
       : null,
     pastille(ligne),
   ]);
@@ -258,16 +259,16 @@ function ligneFilm(ligne) {
   if (r?.etat === 'incertain') {
     // Film et série mêlés : le type est écrit dans chaque choix.
     const melange = r.candidats.some((/** @type {any} */ c) => c.type === 'serie');
-    const choix = r.candidats.map((/** @type {any} */ c) => {
+    const choix = r.candidats.map((/** @type {any} */ c, /** @type {number} */ i) => {
       const base = c.annee ? `${c.titre} (${c.annee})` : c.titre;
       const nom = melange ? `${base} · ${t(c.type === 'serie' ? 'serie' : 'film')}` : base;
       return creer('li', {}, [
-        creer('button', { class: 'ui-btn ui-btn--outline ui-btn--sm', type: 'button', 'aria-label': t('choisirCandidat', nom), onclick: () => retenir(ligne, c) }, [creer('span', { texte: nom })]),
+        creer('button', { class: 'ui-btn ui-btn--outline ui-btn--sm', 'data-cle': `${ligne.id}:choix${i}`, type: 'button', 'aria-label': t('choisirCandidat', nom), onclick: () => retenir(ligne, c) }, [creer('span', { texte: nom })]),
       ]);
     });
     enfants.push(creer('ul', { class: 'candidats' }, choix));
   }
-  return creer('li', { class: `film${r?.etat === 'incertain' ? ' film--incertain' : ''}` }, enfants);
+  return creer('li', { class: `film${r?.etat === 'incertain' ? ' film--incertain' : ''}`, 'data-ligne': ligne.id }, enfants);
 }
 
 /**
@@ -298,6 +299,9 @@ function rendreTypes(affichables) {
 }
 
 function rendre() {
+  // La liste est reconstruite : retenir la commande qui avait le clavier pour l’y replacer.
+  const actif = document.activeElement;
+  const garde = actif instanceof HTMLElement && $('liste').contains(actif) ? actif.dataset.cle : undefined;
   // Séries exclues par le réglage : ni affichées, ni comptées.
   const affichables = etat.lignes.filter((l) => !nonReconnue(l) && !l.resultat?.horsReglage);
   rendreTypes(affichables);
@@ -315,14 +319,21 @@ function rendre() {
     });
   $('liste').replaceChildren(...visibles.map(ligneFilm));
   $('liste').hidden = !visibles.length;
+  if (garde) replacerClavier(garde);
   const enAttente = etat.lignes.some((l) => !l.resultat);
-  $('aucun-au-dessus').hidden = Boolean(visibles.length) || enAttente || (!etat.filtre && etat.type === 'tout');
+  $('aucun-au-dessus').hidden = Boolean(visibles.length) || enAttente || !affichables.length || (!etat.filtre && etat.type === 'tout');
   $('aucun-au-dessus').textContent = etat.type !== 'tout' && !etat.filtre ? t(etat.type === 'serie' ? 'aucuneSerie' : 'aucunFilmType') : t('aucunAuDessus', String(etat.filtre));
 
   const inconnus = etat.lignes.filter(nonReconnue);
   const bloc = $('non-reconnus');
   bloc.hidden = !inconnus.length;
-  $('non-reconnus-resume').textContent = inconnus.length === 1 ? t('unNonReconnu') : t('nonReconnus', String(inconnus.length));
+  // Des titres ont été lus mais aucun n’est reconnu : la liste le dit elle-même, sans « Aucun film ».
+  const toutInconnu = !enAttente && !affichables.length && inconnus.length > 0;
+  if (toutInconnu) /** @type {HTMLDetailsElement} */ (bloc).open = true;
+  if (etat.lignes.length) $('outils').hidden = toutInconnu;
+  $('non-reconnus-resume').textContent = toutInconnu ? t('titresNonReconnus') : inconnus.length === 1 ? t('unNonReconnu') : t('nonReconnus', String(inconnus.length));
+  const seuleOmdb = etat.mode === 'omdb';
+  $('non-reconnus-aide').textContent = [t('nonReconnusAide', seuleOmdb ? 'OMDb' : 'TMDB'), seuleOmdb ? t('ajouterCleTmdb') : ''].filter(Boolean).join(' ');
   $('non-reconnus-liste').replaceChildren(
     ...inconnus.map((l) => {
       const nom = l.demande.annee ? `${l.demande.titre} (${l.demande.annee})` : l.demande.titre;
@@ -333,10 +344,27 @@ function rendre() {
       return li;
     }),
   );
-  if (!enAttente && !affichables.length) afficherVide('aucunFilm');
+  if (!enAttente && !affichables.length && !inconnus.length) afficherVide('aucunFilm');
 
   const erreur = etat.lignes.find((l) => l.resultat?.etat === 'erreur');
   afficherAlerte(erreur ? messageErreur(erreur.resultat.motif) : null);
+}
+
+/**
+ * Redonne le clavier à la même commande ; si elle a disparu (choix fait), au lien du titre, sinon à la ligne.
+ * @param {string} cle « numéro de ligne:commande »
+ */
+function replacerClavier(cle) {
+  const [id] = cle.split(':');
+  const ligne = /** @type {HTMLElement | null} */ ($('liste').querySelector(`[data-ligne="${id}"]`));
+  if (!ligne) return $('filtre').focus();
+  let cible = /** @type {HTMLElement | null} */ (ligne.querySelector(`[data-cle="${cle}"]`)) ?? ligne.querySelector('a[href]');
+  if (!cible) {
+    ligne.tabIndex = -1;
+    ligne.dataset.cle = cle;
+    cible = ligne;
+  }
+  cible.focus();
 }
 
 /**
@@ -346,7 +374,7 @@ function rendre() {
 async function retenir(ligne, candidat) {
   ligne.resultat = null;
   rendre();
-  ligne.resultat = await envoyer({ type: 'retenir', demande: demandePure(ligne.demande), candidat });
+  ligne.resultat = await envoyer({ type: 'retenir', demande: demandePure(ligne.demande), candidat, tabId: etat.onglet?.id });
   rendre();
 }
 
@@ -565,6 +593,10 @@ async function demarrer() {
   if (selection) {
     if (sansCle) return afficherVide('sansCle');
     demandes = [selection];
+    // Le titre demandé est toujours montré : les filtres mémorisés ne s’appliquent pas à lui (et restent enregistrés).
+    etat.filtre = 0;
+    etat.type = 'tout';
+    select.value = '0';
     $('compte').textContent = t('selectionCherchee');
   } else {
     const page = await lirePage();

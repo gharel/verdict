@@ -121,6 +121,22 @@ describe('pastilles sur la page', () => {
     );
   });
 
+  it('après un choix dans Verdict, la pastille « ? » devient la note sans recharger la page', async () => {
+    demarrer();
+    await attendre();
+    const avant = reponses['Les Visiteurs|1993'];
+    reponses['Les Visiteurs|1993'] = reponses['Inception|2010'];
+    await globalThis.__verdictPastilles.actualiser();
+    reponses['Les Visiteurs|1993'] = avant;
+    const hotes = document.querySelectorAll('[data-verdict]');
+    expect(hotes).toHaveLength(3);
+    expect(envoyes.filter((m) => m.demande?.titre === 'Les Visiteurs')).toHaveLength(2);
+    // Plus rien à confirmer : un second appel ne redemande rien.
+    const total = envoyes.length;
+    await globalThis.__verdictPastilles.actualiser();
+    expect(envoyes.length).toBe(total);
+  });
+
   it('atténue les films sous le seuil, et arreter remet la page en l’état', async () => {
     demarrer({ attenuer: { actif: true, sous: 6 } });
     await attendre();

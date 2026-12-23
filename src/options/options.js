@@ -5,6 +5,8 @@ import { validerSeuils } from '../shared/notes.js';
 import { lireReglages } from '../shared/reglages.js';
 import { versionPerimee } from '../shared/version.js';
 import { TOUS_LES_SITES, motifOrigine, origineDepuisSaisie } from '../shared/pastilles.js';
+import { ouvrirNotes } from './notes.js';
+import { NOTES, NOTES_EN } from './notes-version.js';
 
 /** @param {string} id */
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -74,11 +76,26 @@ async function afficherNouvelleVersion() {
   $('nouvelle-version').hidden = false;
 }
 
+/** Fenêtre commune des notes de version ; ses textes fixes sont en français, traduits ici pour un navigateur en anglais. */
+function montrerNotes() {
+  const anglais = langue() === 'en';
+  ouvrirNotes('Verdict', anglais ? NOTES_EN : NOTES);
+  const fenetre = document.querySelector('dialog.notes-version');
+  if (!anglais || !fenetre) return;
+  const ecrire = (selecteur, texte) => fenetre.querySelectorAll(selecteur).forEach((e) => (e.textContent = texte(e)));
+  ecrire('h2', () => t('notesVersion'));
+  ecrire('.notes-fermer', () => 'Close');
+  ecrire('.notes-pastille', () => 'Latest version');
+  ecrire('.notes-avant', () => 'Previous versions');
+  fenetre.querySelector('.notes-corps')?.setAttribute('aria-label', 'What’s new in Verdict');
+}
+
 async function demarrer() {
   await chargerTextes();
   traduirePage();
   document.title = t('titreOptions');
   $('version').textContent = t('version', chrome.runtime.getManifest().version);
+  $('notes-version').addEventListener('click', montrerNotes);
   const ecart = await versionPerimee();
   if (ecart) {
     $('mise-a-jour-texte').textContent = t('versionPerimee', ecart.chargee, ecart.disque);
