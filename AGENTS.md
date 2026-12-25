@@ -62,7 +62,7 @@ Test automatisé dans Chromium (Playwright) : `--load-extension` exige `ignoreDe
 3. **Une décision structurante** (API, permission, format de stockage, distribution) = un ADR dans `docs/adr/NNNN-titre.md`.
 4. **Petits changements ciblés**, un sujet par commit. Logique pure dans `src/shared/`, effets de bord aux bords (service worker, scripts de contenu, vues).
 5. **Sous-agents** seulement si l'utilisateur le demande ; leur attribuer des fichiers distincts.
-6. **Ce fichier est la mémoire partagée du projet** : le mettre à jour quand une règle ou une commande change, en restant court. `CLAUDE.md` ne fait que l'importer.
+6. **Ce fichier est la mémoire partagée du projet** : le mettre à jour quand une règle ou une commande change, en restant court.
 7. **Rendre compte honnêtement** : ce qui a changé, ce qui a été vérifié, ce qui ne l'a pas été.
 
 ## Règles de l'extension
