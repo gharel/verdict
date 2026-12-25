@@ -247,7 +247,7 @@
     "message": "Clear"
   },
   "confidentialite": {
-    "message": "Only film titles and years are sent to TMDB and OMDb, and anime titles to AniList (can be turned off). Your keys stay in this browser. No usage statistics."
+    "message": "Only the title, year, record ID and season number are sent to TMDB and OMDb, and anime titles to AniList (can be turned off). Posters load from their original server. Your keys stay in this browser. No usage statistics."
   },
   "version": {
     "message": "Version $V$",

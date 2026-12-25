@@ -4,6 +4,8 @@ Extension pour Brave (et tout navigateur Chromium) qui affiche la note IMDb des 
 
 État : plan et maquette validés le 3 décembre 2026 ; versions 0.1 à 0.5 livrées le même jour (specs 001 à 005). Dépôt `gharel/verdict`.
 
+Mis à jour le 26 décembre 2026 : depuis, 1.0 (page d'installation, Release automatique, anglais), 1.1 (animés, note AniList, spec 007), 1.2 (sites reconnus à leur structure, spec 008) et 1.3 (retours d'usage, notes de version, spec 009) sont livrées.
+
 ## 1. Benchmark
 
 | Extension | Ce qu'elle fait bien | Ce qui manque |
@@ -78,25 +80,27 @@ Le chiffre est toujours écrit dans la pastille : la couleur ne porte jamais seu
 verdict/
   manifest.json
   src/
-    background/       service worker : appels TMDB et OMDb, cache, quota
+    background/       service worker : appels TMDB, OMDb et AniList, cache, quota, nouvelle version
     content/          détection, pastilles (Shadow DOM), adaptateurs par site
     popup/            mode liste
     options/          clés, mode par défaut, seuils, sites
     shared/           couleurs, correspondance des titres, messages
+    styles/           socle shadcn, Inter embarquée
   _locales/fr, en     textes traduits (fr par défaut)
-  polices/            Inter, embarquée
   tests/              Vitest sur la logique pure
-docs/                 page d'installation (GitHub Pages), PLAN, DECISIONS
+  site/               page d'installation (GitHub Pages)
+  docs/               PLAN, adr/, specs/
 ```
 
 Choix et bonnes pratiques :
 
 - **JavaScript sans étape de build**, modules ES, types en JSDoc : le dossier `src` se charge tel quel dans Brave. npm sert seulement aux outils (ESLint, Vitest, script de zip).
-- **Permissions minimales** : `storage`, `activeTab`, `scripting`. Le mode liste marche partout **sans** permission large (le script n'est injecté qu'au clic). Le mode pastille demande l'accès **site par site**, au moment où on l'active (`optional_host_permissions`). Accès réseau limité à `api.themoviedb.org` et `www.omdbapi.com`.
+- **Permissions minimales** : `storage`, `activeTab`, `scripting`, `contextMenus`, `alarms`. Le mode liste marche partout **sans** permission large (le script n'est injecté qu'au clic). Le mode pastille demande l'accès **site par site**, au moment où on l'active (`optional_host_permissions`). Accès réseau limité à `api.themoviedb.org`, `www.omdbapi.com`, `graphql.anilist.co` (ADR 0005) et `api.github.com` (ADR 0004).
 - **Tous les appels réseau dans le service worker**, jamais depuis la page visitée : les clés ne fuient pas vers le site.
 - **Cache** dans `chrome.storage.local` : 7 jours par film, 1 jour pour « introuvable », requêtes identiques regroupées. Compteur du quota OMDb dans les options.
 - **Pastilles dans un Shadow DOM** : le style du site ne les déforme pas, et elles ne cassent pas le site. `MutationObserver` pour les pages qui chargent au défilement, `IntersectionObserver` pour n'interroger que les films visibles.
-- **Aucune ressource distante** à l'exécution (CSP par défaut de MV3), aucune télémétrie. Seuls les titres partent vers TMDB et OMDb ; page « Confidentialité » qui le dit.
+- **Aucune ressource distante** à l'exécution pour le code, les polices et les icônes, aucune télémétrie. Seule exception : les **affiches** du popup, chargées en HTTPS depuis leur serveur d'origine (celui que la page visitée utilise, `image.tmdb.org`, ou l'adresse donnée par OMDb ou AniList), sans adresse de provenance (`referrerpolicy="no-referrer"`). Ces serveurs voient donc une demande d'image venant du navigateur.
+- **Données envoyées** aux services de notes : le titre et ses variantes (TMDB, OMDb, AniList), l'année (OMDb seulement), l'identifiant de la fiche quand il est connu (IMDb, TMDB, AniList) et le numéro de saison (TMDB, OMDb). La section « Confidentialité » de la page d'installation et les options le disent.
 - **Interface** : socle shadcn de `perso/socle`, Inter, **marque neutre de shadcn** (noir en clair, blanc cassé en sombre) : les seules couleurs vives sont celles des notes.
 - **Qualité** : ESLint, Vitest (correspondance des titres, couleurs, cache), pages de test locales (JSON-LD, liste générique, grille d'affiches).
 
@@ -118,6 +122,9 @@ Brave sur iPhone n'accepte pas les extensions : Verdict est pour l'ordinateur se
 | 0.4 | Adaptateurs dédiés (§ 3), reconnaissance des domaines changeants |
 | 0.5 | Séries (spec 005) |
 | 1.0 | Page d'installation, Release automatique, avis de nouvelle version, anglais, icônes, captures (spec 006, livrée le 3 décembre 2026) |
+| 1.1 | Animés : adaptateur Madara, note AniList par saison (spec 007, livrée le 4 décembre 2026) |
+| 1.2 | Sites reconnus à leur structure, logo « gh. » du popup (spec 008, livrée le 23 décembre 2026) |
+| 1.3 | Retours d'usage et notes de version (spec 009, livrée le 24 décembre 2026) |
 
 ## 9. Décisions et question ouverte
 

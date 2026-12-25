@@ -247,7 +247,7 @@
     "message": "Vider"
   },
   "confidentialite": {
-    "message": "Seuls le titre et l’année des films partent vers TMDB et OMDb, et le titre des animés vers AniList (désactivable). Vos clés restent dans ce navigateur. Aucune statistique d’usage."
+    "message": "Seuls le titre, l’année, l’identifiant de la fiche et le numéro de saison partent vers TMDB et OMDb, et le titre des animés vers AniList (désactivable). Les affiches viennent de leur serveur d’origine. Vos clés restent dans ce navigateur. Aucune statistique d’usage."
   },
   "version": {
     "message": "Version $V$",

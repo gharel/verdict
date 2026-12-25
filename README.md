@@ -37,7 +37,7 @@ Interface en français, ou en anglais si le navigateur est en anglais.
 
 `npm ci`, puis `npm test`, `npm run lint`, `npm run zip`. Captures : `npm run captures` ; icônes : `npm run icones` (Playwright requis). Une Release est publiée par GitHub Actions à chaque tag `v*` égal à la version du manifeste. Règles dans [`AGENTS.md`](AGENTS.md), plan dans [`docs/PLAN.md`](docs/PLAN.md), specs dans [`docs/specs/`](docs/specs/).
 
-Les notes viennent de [OMDb](https://www.omdbapi.com) et de [TMDB](https://www.themoviedb.org), avec vos propres clés gratuites, et de l’API publique d’[AniList](https://anilist.co) pour les animés. Aucune télémétrie : seuls le titre et l’année des films partent vers ces services, et une requête par jour vers GitHub vérifie la dernière version (désactivable).
+Les notes viennent de [OMDb](https://www.omdbapi.com) et de [TMDB](https://www.themoviedb.org), avec vos propres clés gratuites, et de l’API publique d’[AniList](https://anilist.co) pour les animés. Aucune télémétrie. De la page, seuls partent vers ces services le titre (et ses variantes), l’année (vers OMDb seulement), l’identifiant de la fiche (IMDb, TMDB ou AniList) quand il est connu et le numéro de saison. Le popup charge aussi les affiches depuis leur serveur d’origine (site visité, TMDB, OMDb ou AniList), sans adresse de provenance. Une requête par jour vers GitHub vérifie la dernière version (désactivable).
 
 Verdict n’est affilié ni à IMDb, ni à OMDb, ni à TMDB, ni à AniList ; les notes IMDb proviennent de l’API OMDb. Ce produit utilise l’API TMDB mais n’est ni approuvé ni certifié par TMDB.
 

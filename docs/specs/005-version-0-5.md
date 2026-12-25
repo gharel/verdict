@@ -11,39 +11,41 @@ Les sites visés mêlent films et séries (Netflix, Prime Video, Disney+, Canal+
 
 ### Réglage
 
-- [ ] L'interrupteur « Inclure les séries » des options devient actif, **activé par défaut**. Désactivé : aucune série n'est cherchée ni affichée, et le comportement est celui de la 0.4.
+- [x] L'interrupteur « Inclure les séries » des options devient actif, **activé par défaut**. Désactivé : aucune série n'est cherchée ni affichée, et le comportement est celui de la 0.4.
 
 ### Détection : savoir si c'est une série
 
-- [ ] Chaque titre détecté porte un **type** : `film`, `serie` ou `inconnu`.
-- [ ] Données structurées : `TVSeries` et `TVSeason` (avec la série parente) donnent `serie` ; Open Graph `video.tv_show` aussi.
-- [ ] Indices dans le texte : « Saison 2 », « S02 », « – Saison 3 », « Season 1 », « (série) », « Mini-série » donnent `serie` et sont **retirés du titre** cherché (« Dexter : Resurrection – Saison 2 » → « Dexter : Resurrection », saison 2).
-- [ ] Indices dans l'adresse du lien ou de la page : un chemin qui contient `serie`, `series`, `tv-show` ou `/tv/` donne `serie` (modèle DLE : `/serie-en-streaming/`, relevé le 3 décembre 2026).
-- [ ] Adaptateurs : Allociné (`/series/`), SensCritique (`/serie/`), Letterboxd (aucune série), Netflix, Prime Video, Disney+ et Canal+ donnent `inconnu` quand la page ne le dit pas.
+- [x] Chaque titre détecté porte un **type** : `film`, `serie` ou `inconnu`.
+- [x] Données structurées : `TVSeries` et `TVSeason` (avec la série parente) donnent `serie` ; Open Graph `video.tv_show` aussi.
+- [x] Indices dans le texte : « Saison 2 », « S02 », « – Saison 3 », « Season 1 », « (série) », « Mini-série » donnent `serie` et sont **retirés du titre** cherché (« Dexter : Resurrection – Saison 2 » → « Dexter : Resurrection », saison 2).
+- [x] Indices dans l'adresse du lien ou de la page : un chemin qui contient `serie`, `series`, `tv-show` ou `/tv/` donne `serie` (modèle DLE : `/serie-en-streaming/`, relevé le 3 décembre 2026).
+- [x] Adaptateurs : Allociné (`/series/`), SensCritique (`/serie/`), Letterboxd (aucune série), Netflix, Prime Video, Disney+ et Canal+ donnent `inconnu` quand la page ne le dit pas.
 
 ### Recherche
 
-- [ ] `serie` : TMDB `/search/tv` puis `/tv/{id}/external_ids` pour l'identifiant IMDb ; OMDb `type=series`.
-- [ ] `film` : inchangé (0.4).
-- [ ] `inconnu` : recherche des deux types (TMDB `/search/multi`, ou OMDb sans `type`). La correspondance retient le meilleur candidat **tous types confondus** avec les règles actuelles (titre proche, année à un an près si elle est connue, domination nette). Un film et une série du même nom à égalité donnent « à confirmer », avec le type écrit dans chaque choix.
+- [x] `serie` : TMDB `/search/tv` puis `/tv/{id}/external_ids` pour l'identifiant IMDb ; OMDb `type=series`.
+- [x] `film` : inchangé (0.4).
+- [x] `inconnu` : recherche des deux types (TMDB `/search/multi`, ou OMDb sans `type`). La correspondance retient le meilleur candidat **tous types confondus** avec les règles actuelles (titre proche, année à un an près si elle est connue, domination nette). Un film et une série du même nom à égalité donnent « à confirmer », avec le type écrit dans chaque choix.
 - [ ] Année d'une série : comparée à l'**année de première diffusion** ; une année de saison (« Saison 3 (2024) ») ne compte que si elle tombe dans la période de diffusion.
-- [ ] Note : celle **de la série entière** sur IMDb (pas de la saison). Avec TMDB seule, la note TMDB de la série.
-- [ ] Le cache distingue les types (`film:…`, `serie:…`, `tout:…` pour un type inconnu) ; les entrées 0.4 des films restent valides.
-- [ ] Quota OMDb : la recherche d'un type inconnu coûte au plus une requête de plus qu'en 0.4 (mesurée et notée à la livraison).
+- [x] Note : celle **de la série entière** sur IMDb (pas de la saison). Avec TMDB seule, la note TMDB de la série.
+- [x] Le cache distingue les types (`film:…`, `serie:…`, `tout:…` pour un type inconnu) ; les entrées 0.4 des films restent valides.
+- [x] Quota OMDb : la recherche d'un type inconnu coûte au plus une requête de plus qu'en 0.4 (mesurée et notée à la livraison).
 
 ### Notes par saison
 
-- [ ] Note d'une saison : avec OMDb, **moyenne des notes IMDb de ses épisodes** (`?i=…&Season=N`, une requête par saison) ; avec TMDB seule, la note TMDB de la saison (`/tv/{id}/season/{n}`), ou à défaut la moyenne de ses épisodes notés. Le nombre d'épisodes notés est gardé.
-- [ ] Saison détectée sur la page (« Saison 2 ») : sa note est cherchée avec la série et affichée **à côté de la note globale** (popup et bulle de la pastille). La pastille garde la note globale.
-- [ ] Toutes les saisons : dans le popup, un bouton « Notes par saison » sous une série déplie la liste des saisons et leur note, chargées **à la demande** (pas de requête tant qu'on ne déplie pas).
-- [ ] Cache 7 jours par saison ; une saison en cours de diffusion, 1 jour.
+- [x] Note d'une saison : avec OMDb, **moyenne des notes IMDb de ses épisodes** (`?i=…&Season=N`, une requête par saison) ; avec TMDB seule, la note TMDB de la saison (`/tv/{id}/season/{n}`), ou à défaut la moyenne de ses épisodes notés. Le nombre d'épisodes notés est gardé.
+- [x] Saison détectée sur la page (« Saison 2 ») : sa note est cherchée avec la série et affichée **à côté de la note globale** (popup et bulle de la pastille). La pastille garde la note globale.
+- [x] Toutes les saisons : dans le popup, un bouton « Notes par saison » sous une série déplie la liste des saisons et leur note, chargées **à la demande** (pas de requête tant qu'on ne déplie pas).
+- [x] Cache 7 jours par saison ; une saison en cours de diffusion, 1 jour.
 
 ### Affichage
 
-- [ ] Liste du popup : sous le titre, « Série · 2019–2023 » ou « Série · depuis 2021 » ; la saison détectée est rappelée (« saison 2 »). Les films restent « 2010 ».
-- [ ] Pastille : même code couleur ; la bulle écrit « Série », la période et le nombre de saisons si connu.
+- [x] Liste du popup : sous le titre, « Série · 2019–2023 » ou « Série · depuis 2021 » ; la saison détectée est rappelée (« saison 2 »). Les films restent « 2010 ».
+- [x] Pastille : même code couleur ; la bulle écrit « Série », la période et le nombre de saisons si connu.
 - [ ] Le filtre « Note mini » et le menu contextuel « Chercher la note » traitent les séries comme les films (la sélection est de type `inconnu`).
-- [ ] Textes : « Série », « Film » (dans les choix à confirmer), « depuis $ANNÉE$ », « saison $N$ », dans `_locales/fr`.
+- [x] Textes : « Série », « Film » (dans les choix à confirmer), « depuis $ANNÉE$ », « saison $N$ », dans `_locales/fr`.
+
+Relecture du 26 décembre 2026 : cases cochées d'après le code et les tests, sans essai dans Brave ; « Mini-série » est reconnu entre parenthèses. Non cochées : année d'une saison (le code n'a pas de borne de fin de diffusion) ; menu contextuel (non codé à ce jour : la sélection est cherchée comme un film, pas avec un type inconnu).
 
 ## Vérification
 

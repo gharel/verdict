@@ -9,9 +9,11 @@ La détection générique rate les sites dont les titres n'ont pas d'année, ou 
 
 ## Critères d'acceptation
 
-- [ ] Un adaptateur se reconnaît par la **clé du site** : le nom de domaine sans `www`, sans extension ni suffixe (`cineexemple.example`, `cineexemple.test` → `cineexemple` ; `amazon.co.uk` → `amazon`). Jamais de domaine complet écrit en dur.
-- [ ] Adaptateurs : Netflix, Allociné, Prime Video (et Amazon), Disney+, SensCritique, Canal+, Letterboxd, modèle DLE. Chacun renvoie titre, année si la page la donne, élément du titre et carte de l'affiche. Un adaptateur qui ne trouve rien ou qui plante laisse la place à la détection générique, sans erreur visible.
-- [ ] **Domaine changé** : sur un domaine dont la clé de site a déjà des pastilles ailleurs (`cineexemple.test` après `cineexemple.example`), le popup propose « Activer les pastilles sur ce domaine » ; accepté, l'ancien domaine est retiré de la liste et son autorisation rendue.
+- [x] Un adaptateur se reconnaît par la **clé du site** : le nom de domaine sans `www`, sans extension ni suffixe (`cineexemple.example`, `cineexemple.test` → `cineexemple` ; `amazon.co.uk` → `amazon`). Jamais de domaine complet écrit en dur.
+- [x] Adaptateurs : Netflix, Allociné, Prime Video (et Amazon), Disney+, SensCritique, Canal+, Letterboxd, modèle DLE. Chacun renvoie titre, année si la page la donne, élément du titre et carte de l'affiche. Un adaptateur qui ne trouve rien ou qui plante laisse la place à la détection générique, sans erreur visible.
+- [x] **Domaine changé** : sur un domaine dont la clé de site a déjà des pastilles ailleurs (`cineexemple.test` après `cineexemple.example`), le popup propose « Activer les pastilles sur ce domaine » ; accepté, l'ancien domaine est retiré de la liste et son autorisation rendue.
+
+Relecture du 26 décembre 2026 : cases cochées d'après le code et les tests ; les sélecteurs restent à vérifier sur les vrais sites (ci-dessous).
 
 ## Vérification
 

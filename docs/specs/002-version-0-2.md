@@ -9,13 +9,15 @@ La 0.1 ne lit que les données structurées : une page de liste au modèle DLE (
 
 ## Critères d'acceptation
 
-- [ ] Le script de détection devient un fichier autonome (`src/content/detection.js`, script classique sans import) injecté par `chrome.scripting.executeScript({ files })` ; il expose `globalThis.__verdict` dans le monde isolé de l'extension, jamais à la page.
-- [ ] **« Titre (année) »** : liens, titres `h1` à `h6`, `strong`, `b`, `em`, `cite`, `dt`, `td`, `li`, `figcaption`, `span`, `p` dont tout le texte est « Titre (1888 à année courante + 2) », 110 caractères au plus. L'élément le plus intérieur est retenu.
-- [ ] **Affiches** : images portrait (hauteur sur largeur entre 1,25 et 1,65, 50 px de large au moins, mesurées ou par attributs) avec un texte alternatif de 2 à 100 caractères ; « affiche du film », « poster », « bande-annonce », « streaming », « VF », « VOSTFR » et le nom du site sont retirés du texte. Une image sans mesure n'est retenue que si son texte alternatif porte une année.
-- [ ] Un même film trouvé plusieurs fois (titre et affiche, colonne latérale) n'apparaît qu'une fois ; une occurrence sans année rejoint celle qui en a une.
-- [ ] Les films venus de la détection générique et **introuvables** ne sont pas listés un par un : une ligne « N titres de la page non reconnus » les résume.
-- [ ] **Repérer sur la page** : bouton cible sur chaque ligne (sauf titre sélectionné), qui fait défiler la page jusqu'au film et l'entoure 2 secondes, défilement instantané si le mouvement est réduit.
-- [ ] **Seuils de couleur** modifiables dans les options (début de l'orange, du jaune, du vert ; de 0 à 10, croissants), appliqués au popup ; une valeur invalide est signalée et n'est pas enregistrée.
+- [x] Le script de détection devient un fichier autonome (`src/content/detection.js`, script classique sans import) injecté par `chrome.scripting.executeScript({ files })` ; il expose `globalThis.__verdict` dans le monde isolé de l'extension, jamais à la page.
+- [x] **« Titre (année) »** : liens, titres `h1` à `h6`, `strong`, `b`, `em`, `cite`, `dt`, `td`, `li`, `figcaption`, `span`, `p` dont tout le texte est « Titre (1888 à année courante + 2) », 110 caractères au plus. L'élément le plus intérieur est retenu.
+- [x] **Affiches** : images portrait (hauteur sur largeur entre 1,25 et 1,65, 50 px de large au moins, mesurées ou par attributs) avec un texte alternatif de 2 à 100 caractères ; « affiche du film », « poster », « bande-annonce », « streaming », « VF », « VOSTFR » et le nom du site sont retirés du texte. Une image sans mesure n'est retenue que si son texte alternatif porte une année.
+- [x] Un même film trouvé plusieurs fois (titre et affiche, colonne latérale) n'apparaît qu'une fois ; une occurrence sans année rejoint celle qui en a une.
+- [x] Les films venus de la détection générique et **introuvables** ne sont pas listés un par un : une ligne « N titres de la page non reconnus » les résume.
+- [x] **Repérer sur la page** : bouton cible sur chaque ligne (sauf titre sélectionné), qui fait défiler la page jusqu'au film et l'entoure 2 secondes, défilement instantané si le mouvement est réduit.
+- [x] **Seuils de couleur** modifiables dans les options (début de l'orange, du jaune, du vert ; de 0 à 10, croissants), appliqués au popup ; une valeur invalide est signalée et n'est pas enregistrée.
+
+Relecture du 26 décembre 2026 : cases cochées d'après le code et les tests, sans essai dans Brave.
 
 ## Vérification
 

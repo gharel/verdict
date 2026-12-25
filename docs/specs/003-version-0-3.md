@@ -10,13 +10,15 @@ Second mode du plan : une pastille colorée posée à côté de chaque titre, sa
 ## Critères d'acceptation
 
 - [ ] Popup : choix « Liste / Pastilles sur la page » pour le site ouvert. « Pastilles » demande l'accès au site (`optional_host_permissions`, `chrome.permissions.request`) ; refusé, le mode reste « Liste ». « Liste » retire l'accès et les pastilles déjà posées.
-- [ ] Les sites en mode pastilles reçoivent `detection.js` et `pastilles.js` par `chrome.scripting.registerContentScripts`, tenus à jour à chaque changement d'autorisation ou de réglage ; les pastilles apparaissent aussi tout de suite sur l'onglet ouvert.
-- [ ] Pastille dans un **Shadow DOM fermé**, posée après le titre, ou au coin de l'affiche si son conteneur est déjà positionné ; aucun style global injecté. Au survol ou au focus : titre, année, IMDb (votes), Rotten Tomatoes, Metacritic, lien « Voir sur IMDb ».
+- [x] Les sites en mode pastilles reçoivent `detection.js` et `pastilles.js` par `chrome.scripting.registerContentScripts`, tenus à jour à chaque changement d'autorisation ou de réglage ; les pastilles apparaissent aussi tout de suite sur l'onglet ouvert.
+- [x] Pastille dans un **Shadow DOM fermé**, posée après le titre, ou au coin de l'affiche si son conteneur est déjà positionné ; aucun style global injecté. Au survol ou au focus : titre, année, IMDb (votes), Rotten Tomatoes, Metacritic, lien « Voir sur IMDb ».
 - [ ] Pas de pastille pour un film incertain, introuvable ou en erreur.
-- [ ] Seuls les films visibles (et 200 px autour) sont cherchés (`IntersectionObserver`) ; les ajouts de la page (défilement infini) sont repris par un `MutationObserver` regroupé, qui ignore les pastilles de Verdict.
-- [ ] **Atténuer** : option qui grise les films sous un seuil (6 par défaut) ; retirée proprement avec les pastilles.
-- [ ] Options : mode par défaut (Liste ou Pastilles : avec Pastilles, le popup propose d'activer un site nouveau en un clic), atténuer et son seuil, liste des sites en mode pastilles avec « Retirer » (qui retire aussi l'autorisation), option « Pastilles sur tous les sites » (une autorisation large, demandée explicitement ; un site passé en « Liste » en est exclu).
+- [x] Seuls les films visibles (et 200 px autour) sont cherchés (`IntersectionObserver`) ; les ajouts de la page (défilement infini) sont repris par un `MutationObserver` regroupé, qui ignore les pastilles de Verdict.
+- [x] **Atténuer** : option qui grise les films sous un seuil (6 par défaut) ; retirée proprement avec les pastilles.
+- [x] Options : mode par défaut (Liste ou Pastilles : avec Pastilles, le popup propose d'activer un site nouveau en un clic), atténuer et son seuil, liste des sites en mode pastilles avec « Retirer » (qui retire aussi l'autorisation), option « Pastilles sur tous les sites » (une autorisation large, demandée explicitement ; un site passé en « Liste » en est exclu).
 - [ ] Les scripts de page ne parlent au service worker que pour `chercher` et `reglages` ; ils ne voient jamais les clés.
+
+Relecture du 26 décembre 2026 : cases cochées d'après le code et les tests, sans essai dans Brave. Non cochées, car modifiées depuis : autorisation refusée (les pastilles restent pour la visite, 1.0.2) ; aucun film incertain sans pastille (pastille grise « ? » depuis la 0.5.1) ; messages des scripts de page (`textes` s'ajoute à `chercher` et `reglages` ; ils ne voient toujours pas les clés).
 
 ## Vérification
 

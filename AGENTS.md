@@ -76,7 +76,7 @@ Test automatisé dans Chromium (Playwright) : `--load-extension` exige `ignoreDe
 - **Correspondance** : un film n'est retenu que si la correspondance est sûre (titre proche, année à un an près) ; sinon gris « à confirmer », jamais de note posée au hasard.
 - **Sites** : un adaptateur se reconnaît par le nom du site **sans l'extension du domaine** (certains en changent souvent) ou par la structure de la page (modèle DLE, thème Madara) ; jamais de domaine complet écrit en dur dans la détection. Un adaptateur cassé retombe sur la détection générique, sans erreur visible.
 - **Pages hôtes** : pastilles dans un **Shadow DOM**, aucun style global injecté, aucune modification de la mise en page ; `MutationObserver` limité et `IntersectionObserver` pour ne chercher que les films visibles. Toujours retirable proprement.
-- **Aucune ressource distante** à l'exécution (police, icône, script), aucune télémétrie, aucun `eval`. Seuls titre et année partent vers TMDB, OMDb et AniList.
+- **Aucune ressource distante** à l'exécution (police, icône, script), aucune télémétrie, aucun `eval`. Seule exception : les affiches du popup, chargées depuis leur serveur d'origine avec `referrerpolicy="no-referrer"`. De la page, seuls partent vers les services de notes : titre et variantes (TMDB, OMDb, AniList), année (OMDb seulement), identifiant de fiche (IMDb, TMDB, AniList) et numéro de saison (TMDB, OMDb).
 - **Code couleur** : seuils par défaut 5, 7, 8, modifiables ; le chiffre est toujours écrit dans la pastille ; texte foncé sur orange et jaune, blanc sur rouge et vert, contraste 4,5:1.
 
 ## Interface
