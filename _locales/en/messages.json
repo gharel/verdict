@@ -53,6 +53,22 @@
       }
     }
   },
+  "aucuneSerieAuDessus": {
+    "message": "No TV show rated $NOTE$ or higher.",
+    "placeholders": {
+      "note": {
+        "content": "$1"
+      }
+    }
+  },
+  "aucunTitreAuDessus": {
+    "message": "No title rated $NOTE$ or higher.",
+    "placeholders": {
+      "note": {
+        "content": "$1"
+      }
+    }
+  },
   "recherche": {
     "message": "Searching…"
   },
@@ -233,15 +249,18 @@
     "message": "Cache"
   },
   "cacheTexte": {
-    "message": "$N$ movies kept for 7 days, to save the quota.",
+    "message": "$N$ results kept for up to 7 days, to save the quota.",
     "placeholders": {
       "n": {
         "content": "$1"
       }
     }
   },
+  "cacheTexteUn": {
+    "message": "1 result kept for up to 7 days, to save the quota."
+  },
   "cacheVide": {
-    "message": "No movies kept yet."
+    "message": "No results kept yet."
   },
   "vider": {
     "message": "Clear"

@@ -24,6 +24,13 @@ Vitest (popup et pastilles avec un navigateur simulé), ESLint, Chromium : popup
 
 ## Notes de livraison
 
+- Onglet « Séries » avec un filtre de note : le message parle des séries, et non plus des films.
+- Options : le cache compte des « résultats gardés, 7 jours au plus », au singulier quand il n’y en a qu’un.
+- Les options disent « la fenêtre de Verdict » au lieu de « popup » ; page d’erreur « introuvable » en français sur le site.
+- Après la mise à jour, cliquez sur « Recharger » dans `brave://extensions`.
+
+## Notes de livraison de la 1.3.0
+
 - Un titre cherché par clic droit s’affiche toujours, même si un filtre était resté réglé.
 - La pastille « ? » devient la note dès que le titre est choisi dans Verdict.
 - Titres non reconnus annoncés clairement ; plus de débordement avec les noms et titres longs ; la place est gardée au clavier.

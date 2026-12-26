@@ -298,6 +298,15 @@ function rendreTypes(affichables) {
   $('types').hidden = !etat.series || !affichables.length;
 }
 
+/** Liste vide : le message parle de ce que montre l’onglet. @param {Ligne[]} affichables */
+function messageSansResultat(affichables) {
+  const duType = affichables.filter((l) => etat.type === 'tout' || typeDe(l) === etat.type);
+  if (!duType.length) return t(etat.type === 'serie' ? 'aucuneSerie' : 'aucunFilmType');
+  const series = duType.filter((l) => typeDe(l) === 'serie').length;
+  const cle = !series ? 'aucunAuDessus' : etat.type === 'serie' ? 'aucuneSerieAuDessus' : 'aucunTitreAuDessus';
+  return t(cle, String(etat.filtre));
+}
+
 function rendre() {
   // La liste est reconstruite : retenir la commande qui avait le clavier pour l’y replacer.
   const actif = document.activeElement;
@@ -322,7 +331,7 @@ function rendre() {
   if (garde) replacerClavier(garde);
   const enAttente = etat.lignes.some((l) => !l.resultat);
   $('aucun-au-dessus').hidden = Boolean(visibles.length) || enAttente || !affichables.length || (!etat.filtre && etat.type === 'tout');
-  $('aucun-au-dessus').textContent = etat.type !== 'tout' && !etat.filtre ? t(etat.type === 'serie' ? 'aucuneSerie' : 'aucunFilmType') : t('aucunAuDessus', String(etat.filtre));
+  $('aucun-au-dessus').textContent = messageSansResultat(affichables);
 
   const inconnus = etat.lignes.filter(nonReconnue);
   const bloc = $('non-reconnus');

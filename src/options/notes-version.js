@@ -4,6 +4,15 @@
 /** @type {{ version: string, date: string, points: string[] }[]} */
 export const NOTES = [
   {
+    version: '1.3.1',
+    date: '27 décembre 2026',
+    points: [
+      'Onglet « Séries » avec un filtre de note : le message parle des séries, et non plus des films.',
+      'Options : le cache compte des « résultats gardés, 7 jours au plus », au singulier quand il n’y en a qu’un.',
+      'Les options disent « la fenêtre de Verdict » au lieu de « popup ».',
+    ],
+  },
+  {
     version: '1.3.0',
     date: '24 décembre 2026',
     points: [
@@ -87,6 +96,14 @@ export const NOTES = [
 
 /** @type {typeof NOTES} */
 export const NOTES_EN = [
+  {
+    version: '1.3.1',
+    date: 'December 27, 2026',
+    points: [
+      '“TV shows” tab with a rating filter: the message is now about TV shows, not movies.',
+      'Options: the cache counts “results kept for up to 7 days”, in the singular when there is only one.',
+    ],
+  },
   {
     version: '1.3.0',
     date: '24 December 2026',

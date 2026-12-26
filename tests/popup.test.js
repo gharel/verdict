@@ -50,6 +50,17 @@ describe('popup', () => {
     globalThis.__verdictPastilles = undefined;
   });
 
+  it('liste vide sous un filtre de note : le message suit l’onglet', async () => {
+    const serie = { ...film, type: 'serie', note: 6.1 };
+    const page = { films: [{ titre: 'Lupin', source: 'titre', index: 0 }], reponse: () => ({ etat: 'trouve', film: serie }) };
+    await ouvrir({ ...page, local: { filtre: 8, filtreType: 'serie' } });
+    expect($('#aucun-au-dessus').textContent).toBe('Aucune série à 8 ou plus.');
+    await ouvrir({ ...page, local: { filtre: 8 } });
+    expect($('#aucun-au-dessus').textContent).toBe('Aucun titre à 8 ou plus.');
+    await ouvrir({ films: page.films, local: { filtre: 8, filtreType: 'serie' } });
+    expect($('#aucun-au-dessus').textContent).toBe('Aucune série reconnue sur cette page.');
+  });
+
   it('un titre cherché par clic droit échappe aux filtres enregistrés', async () => {
     await ouvrir({ local: { filtre: 8, filtreType: 'serie' }, selection: { titre: 'Taxi', annee: 1998 } });
     expect($('#liste').textContent).toContain('Taxi');

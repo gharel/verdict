@@ -12,6 +12,8 @@ Les demandes explicites de l'utilisateur priment sur ce document.
 
 **Version 1.3.0 publiée le 24 décembre 2026** (spec 009) : retours d’usage (titre cherché jamais filtré, pastille « ? » mise à jour après le choix, titres non reconnus, débordements, clavier, options ouvertes à l’installation) et notes de version dans les options.
 
+**Version 1.3.1 publiée le 27 décembre 2026** : messages de liste vide selon l’onglet, cache compté en « résultats », « fenêtre de Verdict » au lieu de « popup », page « introuvable » du site (`site/404.html`).
+
 ## Le produit
 
 Une extension Manifest V3 pour Brave (et tout navigateur Chromium, ordinateur seulement) qui reconnaît les films d'une page (données structurées, adaptateurs par site, affiches et « Titre (année) ») et affiche leur note IMDb, soit dans une **liste** du popup, soit en **pastille** à côté du titre. Code couleur : rouge sous 5, orange de 5 à 6,9, jaune de 7 à 7,9, vert à 8 et plus, gris sans note ou film incertain.

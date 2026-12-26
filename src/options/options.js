@@ -53,7 +53,7 @@ async function rafraichir() {
   const info = await envoyer({ type: 'etat' });
   $('quota-texte').textContent = t('quotaTexte', ecrireEntier(info.quota), ecrireEntier(info.limite), heureRemiseAZero());
   $('quota-jauge').style.width = `${Math.min(100, (info.quota / info.limite) * 100)}%`;
-  $('cache-texte').textContent = info.films ? t('cacheTexte', ecrireEntier(info.films)) : t('cacheVide');
+  $('cache-texte').textContent = !info.films ? t('cacheVide') : info.films === 1 ? t('cacheTexteUn') : t('cacheTexte', ecrireEntier(info.films));
   /** @type {HTMLButtonElement} */ ($('vider')).disabled = !info.films;
 }
 

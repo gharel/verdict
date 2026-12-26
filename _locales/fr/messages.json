@@ -53,6 +53,22 @@
       }
     }
   },
+  "aucuneSerieAuDessus": {
+    "message": "Aucune série à $NOTE$ ou plus.",
+    "placeholders": {
+      "note": {
+        "content": "$1"
+      }
+    }
+  },
+  "aucunTitreAuDessus": {
+    "message": "Aucun titre à $NOTE$ ou plus.",
+    "placeholders": {
+      "note": {
+        "content": "$1"
+      }
+    }
+  },
   "recherche": {
     "message": "Recherche…"
   },
@@ -233,15 +249,18 @@
     "message": "Cache"
   },
   "cacheTexte": {
-    "message": "$N$ films gardés 7 jours, pour ménager le quota.",
+    "message": "$N$ résultats gardés, 7 jours au plus, pour ménager le quota.",
     "placeholders": {
       "n": {
         "content": "$1"
       }
     }
   },
+  "cacheTexteUn": {
+    "message": "1 résultat gardé, 7 jours au plus, pour ménager le quota."
+  },
   "cacheVide": {
-    "message": "Aucun film gardé pour l’instant."
+    "message": "Aucun résultat gardé pour l’instant."
   },
   "vider": {
     "message": "Vider"
@@ -321,7 +340,7 @@
     "message": "Mode par défaut"
   },
   "modeDefautAide": {
-    "message": "Avec « Pastilles », le popup propose de les activer sur chaque nouveau site, en un clic."
+    "message": "Avec « Pastilles », la fenêtre de Verdict propose de les activer sur chaque nouveau site, en un clic."
   },
   "attenuer": {
     "message": "Atténuer les films mal notés"
@@ -357,7 +376,7 @@
     "message": "Sites en mode pastilles"
   },
   "sitesDescription": {
-    "message": "Verdict pose les pastilles sur ces sites seulement. Ajoutez-en un ici, ou depuis le popup sur le site, onglet « Pastilles sur la page »."
+    "message": "Verdict pose les pastilles sur ces sites seulement. Ajoutez-en un ici, ou depuis la fenêtre de Verdict sur le site, onglet « Pastilles sur la page »."
   },
   "aucunSite": {
     "message": "Aucun site autorisé pour l’instant."
@@ -386,7 +405,7 @@
     "message": "Pastilles sur tous les sites"
   },
   "tousLesSitesAide": {
-    "message": "Une seule autorisation, plus large : lire toutes les pages visitées. Un site passé en « Liste » depuis le popup en est exclu."
+    "message": "Une seule autorisation, plus large : lire toutes les pages visitées. Un site passé en « Liste » depuis la fenêtre de Verdict en est exclu."
   },
   "nonReconnusAide": {
     "message": "Textes pris pour des titres, mais introuvables dans $SOURCE$. Pour en chercher un autrement : sélectionnez-le sur la page, clic droit, « Chercher la note ».",
