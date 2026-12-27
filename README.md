@@ -42,3 +42,11 @@ Les notes viennent de [OMDb](https://www.omdbapi.com) et de [TMDB](https://www.t
 Verdict n’est affilié ni à IMDb, ni à OMDb, ni à TMDB, ni à AniList ; les notes IMDb proviennent de l’API OMDb. Ce produit utilise l’API TMDB mais n’est ni approuvé ni certifié par TMDB.
 
 Licence MIT.
+
+## Technologies
+
+- Langages : JavaScript
+- Interface : HTML et CSS, sans framework
+- Données et services : OMDb, TMDB, AniList
+- Autres : Extension Chrome (Manifest V3)
+- Outils : Vitest, ESLint
